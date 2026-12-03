@@ -1,4 +1,4 @@
-name: Halp Mobil Android & Huawei APK Derleme
+name: Halp Mobil Çoklu Platform Derleme (Android, Windows, iPhone)
 
 on:
   push:
@@ -9,59 +9,98 @@ permissions:
   contents: write
 
 jobs:
-  build-apk:
+  build-android:
+    name: Android & Huawei (.apk)
     runs-on: ubuntu-latest
     steps:
-      - name: Kodu İndir
-        uses: actions/checkout@v4
-
-      - name: Java 17 Kur
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
-
-      - name: Flutter Kur
-        uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
           cache: true
-
-      - name: Paketleri Yükle
-        run: flutter pub get
-
-      - name: Kod Analizi ve Testler
-        run: |
-          flutter analyze
-          flutter test
-
-      - name: Android & Huawei Uyumlu Release APK Derle
-        run: flutter build apk --release
-
-      - name: APK Dosyasını İsimlendir
-        run: cp build/app/outputs/flutter-apk/app-release.apk halp-mobil-faz1.apk
-
-      - name: APK Yapısını Yükle (Artifact)
-        uses: actions/upload-artifact@v4
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter build apk --release
+      - run: cp build/app/outputs/flutter-apk/app-release.apk halp-mobil-faz1.apk
+      - uses: actions/upload-artifact@v4
         with:
-          name: halp-mobil-apk
+          name: halp-android-apk
           path: halp-mobil-faz1.apk
-          retention-days: 90
 
-      - name: Doğrudan İndirilebilir GitHub Release Yayınla
+  build-windows:
+    name: Windows (.exe)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+      - run: flutter pub get
+      - run: flutter build windows --release
+      - name: Windows Paketini Zip Yap
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path halp-windows-paket | Out-Null
+          Copy-Item -Recurse -Force build\windows\x64\runner\Release\* halp-windows-paket\
+          Compress-Archive -Path halp-windows-paket\* -DestinationPath halp-mobil-faz1-windows.zip -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: halp-windows-zip
+          path: halp-mobil-faz1-windows.zip
+
+  build-ios:
+    name: iPhone (.ipa — Sideloadly / AltStore)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign
+      - name: IPA Paketini Oluştur
+        run: |
+          mkdir -p Payload
+          cp -r build/ios/iphoneos/Runner.app Payload/Runner.app
+          zip -qr halp-mobil-faz1-ios.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: halp-ios-ipa
+          path: halp-mobil-faz1-ios.ipa
+
+  publish-release:
+    name: GitHub Release Yayınla
+    needs: [ build-android, build-windows, build-ios ]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Release Dosyalarını Yayınla
         uses: softprops/action-gh-release@v2
         with:
           tag_name: faz1-latest
-          name: "Halp Mobil — Faz 1 (Android & Huawei APK)"
+          name: "Halp Mobil — Faz 1 (Android, Windows & iPhone)"
           body: |
             ### Halp Mobil — Faz 1 (Native Flutter)
-            - Tamamen çevrimdışı, reklamsız, takipçisiz native mobil oyun
-            - 352 gerçek Halp ses kaydı gömülü + "Dinlemeden Geçme" eğitici kilidi
-            - Halp maskot & 10 temiz kostüm (`Gümüş Muhafız`, `Gökbilimci`, `Kaptan`, `Yıldız Işıltısı`)
-            - 100 sesli bilgi + Ebeveyn Kapısı + Gizlilik Politikası + Uygulama içi veri silme
-            - İlk 3 oyun tam oynanabilir: **Dinozor Kazı (60 Bölüm)**, **Boyama ve Çizim Defteri (20 Sayfa + Ayna Çizim)**, **Hafıza ve Bilgi (60 Bölüm)**
+            Tek kod tabanından Android/Huawei, Windows ve iPhone için birebir aynı oyun!
 
-            **Telefona Kurulum:** Aşağıdaki `halp-mobil-faz1.apk` dosyasına dokunup indirin ve açarak kurun.
-          files: halp-mobil-faz1.apk
+            - **📱 Android & Huawei:** `halp-mobil-faz1.apk` (doğrudan telefona indirip kurun)
+            - **💻 Windows Bilgisayar:** `halp-mobil-faz1-windows.zip` (klasöre çıkarın ve `halp_mobil.exe` dosyasına çift tıklayın)
+            - **🍎 iPhone:** `halp-mobil-faz1-ios.ipa` (Windows'ta ücretsiz **Sideloadly** ile kendi Apple ID'nizle iPhone'a yükleyin)
+
+            **İçerik:** 352 gerçek Halp MP3 sesi (tamamen çevrimdışı), "Dinlemeden Geçme" eğitici kilidi, 10 temiz kostüm (`Gümüş Muhafız`, `Gökbilimci`, `Kaptan`, `Yıldız Işıltısı`), 100 sesli bilgi, Ebeveyn Kapısı, Gizlilik Politikası ve ilk 3 oyun (**Dinozor Kazı**, **Boyama ve Çizim Defteri**, **Hafıza ve Bilgi**).
+          files: |
+            dist/halp-mobil-faz1.apk
+            dist/halp-mobil-faz1-windows.zip
+            dist/halp-mobil-faz1-ios.ipa
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
