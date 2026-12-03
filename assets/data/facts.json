@@ -1,0 +1,632 @@
+[
+  {
+    "id": "h1",
+    "sesli": true,
+    "kategori": "hayvanlar",
+    "baslik": "Ahtapotun 3 Kalbi",
+    "metin": "Ahtapotların tam üç tane kalbi ve sekiz tane kolu vardır!"
+  },
+  {
+    "id": "h2",
+    "sesli": true,
+    "kategori": "hayvanlar",
+    "baslik": "Arıların Dansı",
+    "metin": "Arılar dans ederek arkadaşlarına en güzel çiçeklerin yerini anlatır!"
+  },
+  {
+    "id": "h3",
+    "sesli": true,
+    "kategori": "hayvanlar",
+    "baslik": "Baykuşun Boynu",
+    "metin": "Baykuşlar gözlerini oynatamaz ama başlarını neredeyse tam daire kadar çevirebilir!"
+  },
+  {
+    "id": "h4",
+    "sesli": true,
+    "kategori": "hayvanlar",
+    "baslik": "Fillerin Kulakları",
+    "metin": "Filler kocaman kulaklarını yelpaze gibi sallayarak sıcak havalarda serinler!"
+  },
+  {
+    "id": "h5",
+    "sesli": true,
+    "kategori": "hayvanlar",
+    "baslik": "Penguenler Yüzücüdür",
+    "metin": "Penguenler uçamaz ama kanatlarıyla suda çok hızlı yüzebilirler!"
+  },
+  {
+    "id": "h6",
+    "sesli": true,
+    "kategori": "hayvanlar",
+    "baslik": "Kurbağalar Nasıl Su İçer?",
+    "metin": "Kurbağalar suyu ağızlarıyla içmez, derilerinden sünger gibi emerler!"
+  },
+  {
+    "id": "h7",
+    "sesli": true,
+    "kategori": "hayvanlar",
+    "baslik": "Zürafanın Dili",
+    "metin": "Zürafaların dili mosmordur; bu renk güneşten yanmasını önler!"
+  },
+  {
+    "id": "h8",
+    "sesli": true,
+    "kategori": "hayvanlar",
+    "baslik": "Kelebeklerin Ayakları",
+    "metin": "Kelebekler çiçeklerin tadını dilleriyle değil, minik ayaklarıyla alırlar!"
+  },
+  {
+    "id": "h9",
+    "kategori": "hayvanlar",
+    "baslik": "Yunuslar Tek Gözle Uyur",
+    "metin": "Yunuslar su altında nefes alabilmek için beyinlerinin yarısıyla ve tek gözü açık uyur!"
+  },
+  {
+    "id": "h10",
+    "kategori": "hayvanlar",
+    "baslik": "Süper Güçlü Karınca",
+    "metin": "Minik bir karınca kendi ağırlığının tam elli katını taşıyabilir; bu bir kamyon kaldırmak gibidir!"
+  },
+  {
+    "id": "h11",
+    "kategori": "hayvanlar",
+    "baslik": "Su Samurları El Ele Uyur",
+    "metin": "Su samurları uyurken dalgalarla ayrılmamak için birbirlerinin patilerini sımsıkı tutarlar!"
+  },
+  {
+    "id": "h12",
+    "kategori": "hayvanlar",
+    "baslik": "Pembe Flamingolar",
+    "metin": "Flamingolar doğduklarında beyazdır; yedikleri besinler sayesinde zamanla pembe renge bürünürler!"
+  },
+  {
+    "id": "h13",
+    "kategori": "hayvanlar",
+    "baslik": "Sinek Kuşu Geri Uçar",
+    "metin": "Sinek kuşu havada helikopter gibi durabilen ve geriye doğru uçabilen tek kuş türüdür!"
+  },
+  {
+    "id": "h14",
+    "kategori": "hayvanlar",
+    "baslik": "Kutup Ayısının Derisi",
+    "metin": "Kutup ayılarının tüyleri beyaz görünür ama altındaki derisi güneş ısısını tutmak için siyahtır!"
+  },
+  {
+    "id": "h15",
+    "kategori": "hayvanlar",
+    "baslik": "Bukalemunun Gözleri",
+    "metin": "Bukalemunlar iki gözünü aynı anda iki farklı yöne çevirebilir; hem önünü hem arkasını görür!"
+  },
+  {
+    "id": "h16",
+    "kategori": "hayvanlar",
+    "baslik": "Sincaplar Orman Eker",
+    "metin": "Sincaplar sakladıkları palamutların yerini bazen unutur ve unutulan o tohumlardan yeni ağaçlar büyür!"
+  },
+  {
+    "id": "h17",
+    "kategori": "hayvanlar",
+    "baslik": "Kanguru Geri Yürüyemez",
+    "metin": "Kangurular büyük kuyrukları ve güçlü ayakları yüzünden ileriye çok uzağa zıplar ama geri yürüyemez!"
+  },
+  {
+    "id": "h18",
+    "kategori": "hayvanlar",
+    "baslik": "Denizyıldızının Gözleri",
+    "metin": "Denizyıldızlarının her kolunun ucunda ışığı ve karanlığı algılayan minik birer göz noktası vardır!"
+  },
+  {
+    "id": "h19",
+    "kategori": "hayvanlar",
+    "baslik": "Kedilerin Bıyıkları",
+    "metin": "Kediler dar bir yerden geçip geçemeyeceklerini yüzlerindeki hassas bıyıklarıyla ölçerler!"
+  },
+  {
+    "id": "h20",
+    "kategori": "hayvanlar",
+    "baslik": "Uykucu Koalalar",
+    "metin": "Koalalar enerji saklamak için günde yaklaşık 18 saat okaliptüs ağaçlarının dallarında uyurlar!"
+  },
+  {
+    "id": "m1",
+    "sesli": true,
+    "kategori": "meyveler",
+    "baslik": "Yüzen Elma",
+    "metin": "Elmaların içi biraz hava doludur; bu yüzden suya atılınca batmaz, yüzerler!"
+  },
+  {
+    "id": "m2",
+    "sesli": true,
+    "kategori": "meyveler",
+    "baslik": "Çileğin Çekirdekleri",
+    "metin": "Çilek, çekirdekleri içinde değil dış yüzeyinde olan çok özel bir meyvedir!"
+  },
+  {
+    "id": "m3",
+    "sesli": true,
+    "kategori": "meyveler",
+    "baslik": "C Vitamini Deposu",
+    "metin": "Portakal ve mandalina C vitamini doludur, bizi kışın hastalıklardan korur!"
+  },
+  {
+    "id": "m4",
+    "sesli": true,
+    "kategori": "meyveler",
+    "baslik": "Karpuzun Sırrı",
+    "metin": "Karpuzun neredeyse tamamı sudur; sıcak yaz günlerinde bizi ferahlatır!"
+  },
+  {
+    "id": "m5",
+    "sesli": true,
+    "kategori": "meyveler",
+    "baslik": "Enerji Veren Muz",
+    "metin": "Muz, koşup oyun oynamamız için vücudumuza hızlı enerji verir!"
+  },
+  {
+    "id": "m6",
+    "sesli": true,
+    "kategori": "meyveler",
+    "baslik": "Havuç ve Gözlerimiz",
+    "metin": "Havuçtaki A vitamini gözlerimizin sağlıklı ve keskin görmesine yardım eder!"
+  },
+  {
+    "id": "m7",
+    "kategori": "meyveler",
+    "baslik": "Ceviz Beyne Benzer",
+    "metin": "Ceviz kırılınca şekli tıpkı bir beyne benzer ve içindeki sağlıklı yağlar hafızamızı güçlendirir!"
+  },
+  {
+    "id": "m8",
+    "kategori": "meyveler",
+    "baslik": "Hiç Bozulmayan Bal",
+    "metin": "Arıların yaptığı doğal bal, kapağı kapalı saklandığında binlerce yıl boyunca hiç bozulmaz!"
+  },
+  {
+    "id": "m9",
+    "kategori": "meyveler",
+    "baslik": "Süt ve Güçlü Kemikler",
+    "metin": "Süt ve yoğurt bolca kalsiyum içerir; dişlerimizin ve kemiklerimizin taş gibi güçlü olmasını sağlar!"
+  },
+  {
+    "id": "m10",
+    "kategori": "meyveler",
+    "baslik": "Kivi Süper Meyvesi",
+    "metin": "Minicik bir kivide koca bir portakaldan bile daha fazla C vitamini bulunur!"
+  },
+  {
+    "id": "m11",
+    "kategori": "meyveler",
+    "baslik": "Ananas Ağaçta Yetişmez",
+    "metin": "Ananas yüksek ağaçlarda değil, toprağa yakın büyük yeşil yaprakların tam ortasında büyür!"
+  },
+  {
+    "id": "m12",
+    "kategori": "meyveler",
+    "baslik": "Domates Bir Meyvedir",
+    "metin": "Salatalarda yediğimiz domates, içinde çekirdekleri olduğu için bilim dünyasında bir meyve sayılır!"
+  },
+  {
+    "id": "m13",
+    "kategori": "meyveler",
+    "baslik": "Ispanak Demir Kaynağı",
+    "metin": "Yeşil yapraklı ıspanak vücudumuza demir ve vitamin vererek kaslarımızın güçlenmesine yardım eder!"
+  },
+  {
+    "id": "m14",
+    "kategori": "meyveler",
+    "baslik": "Su İçmenin Mucizesi",
+    "metin": "Vücudumuzun büyük bölümü sudur; gün içinde bol su içmek beynimizin daha hızlı çalışmasını sağlar!"
+  },
+  {
+    "id": "u1",
+    "sesli": true,
+    "kategori": "uzay",
+    "baslik": "Dev Güneşimiz",
+    "metin": "Güneş o kadar büyüktür ki içine bir milyondan fazla Dünya sığabilir!"
+  },
+  {
+    "id": "u2",
+    "sesli": true,
+    "kategori": "uzay",
+    "baslik": "Gece ve Gündüz",
+    "metin": "Dünyamız kendi etrafında döndüğü için her gün gece ve gündüz oluşur!"
+  },
+  {
+    "id": "u3",
+    "sesli": true,
+    "kategori": "uzay",
+    "baslik": "Ay Işığı Nereden Gelir?",
+    "metin": "Ay kendi ışığını üretmez, Güneş'ten aldığı ışığı ayna gibi bize yansıtır!"
+  },
+  {
+    "id": "u4",
+    "sesli": true,
+    "kategori": "uzay",
+    "baslik": "Gökkuşağının 7 Rengi",
+    "metin": "Gökkuşağı yağmurdan sonra güneş açınca oluşur ve tam yedi rengi vardır!"
+  },
+  {
+    "id": "u5",
+    "sesli": true,
+    "kategori": "uzay",
+    "baslik": "Kızıl Gezegen Mars",
+    "metin": "Mars gezegeninin toprağı pas renginde olduğu için ona Kızıl Gezegen denir!"
+  },
+  {
+    "id": "u6",
+    "kategori": "uzay",
+    "baslik": "Halkalı Satürn",
+    "metin": "Satürn gezegeninin çevresindeki parlak halkalar milyarlarca buz ve kaya parçasından oluşur!"
+  },
+  {
+    "id": "u7",
+    "kategori": "uzay",
+    "baslik": "Uzayda Ses Yoktur",
+    "metin": "Uzayda hava olmadığı için ses dalgaları ilerleyemez; yani uzay tamamen sessiz bir yerdir!"
+  },
+  {
+    "id": "u8",
+    "kategori": "uzay",
+    "baslik": "Astronotlar Uzar!",
+    "metin": "Uzayda yerçekimi çok az olduğu için astronotların boyu orada birkaç santimetre uzar!"
+  },
+  {
+    "id": "u9",
+    "kategori": "uzay",
+    "baslik": "En Sıcak Gezegen Venüs",
+    "metin": "Venüs kalın bulutları yüzünden Güneş’e en yakın gezegen olan Merkür’den bile daha sıcaktır!"
+  },
+  {
+    "id": "u10",
+    "kategori": "uzay",
+    "baslik": "Ay’da Ayak İzleri",
+    "metin": "Ay’da rüzgar ve yağmur olmadığı için astronotların ayak izleri milyonlarca yıl silinmeden kalır!"
+  },
+  {
+    "id": "u11",
+    "kategori": "uzay",
+    "baslik": "Güneş Işığı 8 Dakika Sürer",
+    "metin": "Güneş’ten çıkan ışık ışınları çok hızlıdır ama Dünya’mıza ulaşması yaklaşık 8 dakika sürer!"
+  },
+  {
+    "id": "u12",
+    "kategori": "uzay",
+    "baslik": "Dev Gezegen Jüpiter",
+    "metin": "Jüpiter o kadar büyüktür ki Güneş Sistemindeki diğer tüm gezegenler toplamda onun içine sığabilir!"
+  },
+  {
+    "id": "u13",
+    "kategori": "uzay",
+    "baslik": "Yan Yatan Gezegen Uranüs",
+    "metin": "Uranüs diğer gezegenler gibi dik değil, sanki yuvarlanan bir top gibi yan yatmış hâlde döner!"
+  },
+  {
+    "id": "u14",
+    "kategori": "uzay",
+    "baslik": "Rüzgarlı Neptün",
+    "metin": "Masmavi Neptün gezegeninde saatte iki bin kilometreye ulaşan çok güçlü uzay rüzgarları eser!"
+  },
+  {
+    "id": "u15",
+    "kategori": "uzay",
+    "baslik": "Kayan Yıldız Nedir?",
+    "metin": "Gökyüzünde kayan yıldız gördüğümüzde o aslında atmosfere girip parlayan minik bir uzay taşıdır!"
+  },
+  {
+    "id": "u16",
+    "kategori": "uzay",
+    "baslik": "Uzay İstasyonunda 16 Sabah",
+    "metin": "Uzay İstasyonu Dünya’nın etrafında o kadar hızlı döner ki astronotlar günde 16 kez gün doğumu görür!"
+  },
+  {
+    "id": "d1",
+    "sesli": true,
+    "kategori": "doga",
+    "baslik": "Ağaçlar Nefesimizdir",
+    "metin": "Ağaçlar yapraklarıyla havayı temizler ve bize nefes almamız için oksijen verir!"
+  },
+  {
+    "id": "d2",
+    "sesli": true,
+    "kategori": "doga",
+    "baslik": "Suyun 3 Hâli",
+    "metin": "Su çok soğuyunca buza, çok ısınınca gökyüzüne yükselen buhara dönüşür!"
+  },
+  {
+    "id": "d3",
+    "sesli": true,
+    "kategori": "doga",
+    "baslik": "Kar Taneleri Eşsizdir",
+    "metin": "Gökyüzünden yağan her kar tanesinin şekli altı köşelidir ve birbirinden farklıdır!"
+  },
+  {
+    "id": "d4",
+    "sesli": true,
+    "kategori": "doga",
+    "baslik": "Bulutlar Nasıl Oluşur?",
+    "metin": "Bulutlar gökyüzünde bir araya toplanmış milyonlarca minik su damlacığından oluşur!"
+  },
+  {
+    "id": "d5",
+    "kategori": "doga",
+    "baslik": "Ağaçların Yaş Halkaları",
+    "metin": "Bir ağacın gövdesindeki halkaları sayarak o ağacın tam olarak kaç yaşında olduğunu anlayabiliriz!"
+  },
+  {
+    "id": "d6",
+    "kategori": "doga",
+    "baslik": "Güneşi Takip Eden Ayçiçeği",
+    "metin": "Genç ayçiçekleri sabah doğuya bakar, gün boyunca başlarını çevirerek Güneş’i takip ederler!"
+  },
+  {
+    "id": "d7",
+    "kategori": "doga",
+    "baslik": "Mıknatısın İki Kutbu",
+    "metin": "Mıknatısların kuzey ve güney kutbu vardır; farklı kutuplar birbirini çeker, aynı kutuplar iter!"
+  },
+  {
+    "id": "d8",
+    "kategori": "doga",
+    "baslik": "Hızlı Büyüyen Bambu",
+    "metin": "Bazı bambu bitkileri o kadar hızlı büyür ki sadece bir günde neredeyse bir metre uzayabilir!"
+  },
+  {
+    "id": "d9",
+    "kategori": "doga",
+    "baslik": "Şimşek Önce Görünür",
+    "metin": "Işık sesten çok daha hızlı yol aldığı için önce şimşeği görür, birkaç saniye sonra gök gürültüsünü duyarız!"
+  },
+  {
+    "id": "d10",
+    "kategori": "doga",
+    "baslik": "Çöl Dostu Kaktüs",
+    "metin": "Kaktüsler yağmur yağdığında kalın gövdelerinde su depolar ve aylarca susuz yaşayabilirler!"
+  },
+  {
+    "id": "d11",
+    "kategori": "doga",
+    "baslik": "Buz Neden Suda Yüzer?",
+    "metin": "Su donup buz olduğunda biraz genleşir ve sudan daha hafif hâle gelir; bu yüzden buzlar yüzer!"
+  },
+  {
+    "id": "d12",
+    "kategori": "doga",
+    "baslik": "Pusula Hep Kuzeyi Gösterir",
+    "metin": "Dünya dev bir mıknatıs gibidir; bu yüzden pusulanın renkli iğnesi her zaman Kuzey yönünü gösterir!"
+  },
+  {
+    "id": "d13",
+    "kategori": "doga",
+    "baslik": "Ses Nasıl Yayılır?",
+    "metin": "Ses havadaki görünmez titreşimlerle kulağımıza ulaşır; tıpkı suya taş atınca oluşan halkalar gibi!"
+  },
+  {
+    "id": "d14",
+    "kategori": "doga",
+    "baslik": "Okyanuslar Dünya’yı Kaplar",
+    "metin": "Dünya’mızın yüzeyinin yaklaşık dörtte üçü masmavi denizler ve okyanuslarla kaplıdır!"
+  },
+  {
+    "id": "d15",
+    "kategori": "doga",
+    "baslik": "Geri Dönüşüm Kahramanı",
+    "metin": "Kâğıt, cam ve plastikleri ayrı kutulara atarak ağaçları ve deniz canlılarını korumuş oluruz!"
+  },
+  {
+    "id": "d16",
+    "kategori": "doga",
+    "baslik": "Kutup Işıkları Dansı",
+    "metin": "Kutuplarda Güneş’ten gelen parçacıklar atmosferle buluşunca gökyüzünde yeşil ve mor ışıklar dans eder!"
+  },
+  {
+    "id": "v1",
+    "sesli": true,
+    "kategori": "vucut",
+    "baslik": "Yumruğun Kadar Kalp",
+    "metin": "Kalbin kendi yumruğun kadardır ve sen uyurken bile hiç durmadan çalışır!"
+  },
+  {
+    "id": "v2",
+    "sesli": true,
+    "kategori": "vucut",
+    "baslik": "Eşsiz Parmak İzi",
+    "metin": "Parmak izin dünyada sadece sana özeldir; başka hiç kimsede aynısı yoktur!"
+  },
+  {
+    "id": "v3",
+    "sesli": true,
+    "kategori": "vucut",
+    "baslik": "Gülümsemenin Gücü",
+    "metin": "Gülümsediğinde yüzünde onlarca minik kas aynı anda mutlu bir dans yapar!"
+  },
+  {
+    "id": "v4",
+    "kategori": "vucut",
+    "baslik": "Süper Bilgisayar Beyin",
+    "metin": "Beynimiz biz uyurken bile gün boyu öğrendiğimiz oyunları ve bilgileri düzenli bir rafa yerleştirir!"
+  },
+  {
+    "id": "v5",
+    "kategori": "vucut",
+    "baslik": "Göz Kırpma Rekoru",
+    "metin": "Gözlerimizi nemli ve temiz tutmak için bir günde yaklaşık on beş bin kez göz kırparız!"
+  },
+  {
+    "id": "v6",
+    "kategori": "vucut",
+    "baslik": "En Sert Yer: Diş Minesi",
+    "metin": "Vücudumuzdaki en sert madde kemikler değil, dişlerimizi koruyan parlak beyaz diş minesidir!"
+  },
+  {
+    "id": "v7",
+    "kategori": "vucut",
+    "baslik": "Bebeklerin Daha Çok Kemiği Var",
+    "metin": "Bebekler yaklaşık 300 kemikle doğar; büyüdükçe bazı kemikler birleşir ve yetişkinlerde 206 olur!"
+  },
+  {
+    "id": "v8",
+    "kategori": "vucut",
+    "baslik": "İki Akciğerimiz Farklıdır",
+    "metin": "Sol akciğerimiz kalbimize rahatça yer açabilmek için sağ akciğerimizden biraz daha küçüktür!"
+  },
+  {
+    "id": "v9",
+    "kategori": "vucut",
+    "baslik": "Burun Koku Hafızası",
+    "metin": "Burnumuz on binlerce farklı kokuyu ayırt edebilir; taze kurabiye kokusunu saniyesinde tanır!"
+  },
+  {
+    "id": "v10",
+    "kategori": "vucut",
+    "baslik": "Uyurken Büyürüz",
+    "metin": "Gece derin ve düzenli uyuduğumuzda vücudumuz büyüme hormonu salgılar ve boyumuz uzar!"
+  },
+  {
+    "id": "v11",
+    "kategori": "vucut",
+    "baslik": "Süt Dişleri 20 Tanedir",
+    "metin": "Çocukların toplam 20 tane süt dişi çıkar; büyüdükçe yerlerini daha güçlü kalıcı dişlere bırakırlar!"
+  },
+  {
+    "id": "v12",
+    "kategori": "vucut",
+    "baslik": "Tüyler Neden Diken Diken Olur?",
+    "metin": "Üşüdüğümüzde derimizdeki minik kaslar kasılıp tüyleri dikleştirerek vücut ısımızı korumaya çalışır!"
+  },
+  {
+    "id": "t1",
+    "sesli": true,
+    "kategori": "turkiye",
+    "baslik": "Başkentimiz Ankara",
+    "metin": "Güzel ülkemiz Türkiye'nin başkenti Ankara'dır ve tam ortasındadır!"
+  },
+  {
+    "id": "t2",
+    "sesli": true,
+    "kategori": "turkiye",
+    "baslik": "En Büyük Gölümüz",
+    "metin": "Van Gölü, Türkiye'nin en büyük gölüdür ve suyu biraz sodalıdır!"
+  },
+  {
+    "id": "t3",
+    "sesli": true,
+    "kategori": "turkiye",
+    "baslik": "En Yüksek Dağımız",
+    "metin": "Ağrı Dağı, Türkiye'nin en yüksek dağıdır; tepesinde yazın bile kar vardır!"
+  },
+  {
+    "id": "t4",
+    "sesli": true,
+    "kategori": "turkiye",
+    "baslik": "İki Kıtalı Şehir",
+    "metin": "İstanbul, hem Asya hem Avrupa kıtasında toprağı olan eşsiz bir şehirdir!"
+  },
+  {
+    "id": "t5",
+    "kategori": "turkiye",
+    "baslik": "Bembeyaz Pamukkale",
+    "metin": "Denizli’deki Pamukkale, sıcak mineralli suların oluşturduğu pamuk gibi bembeyaz basamaklarıyla ünlüdür!"
+  },
+  {
+    "id": "t6",
+    "kategori": "turkiye",
+    "baslik": "Peri Bacaları: Kapadokya",
+    "metin": "Kapadokya’da rüzgar ve yağmurların şekillendirdiği masalsı peribacaları ve rengârenk balonlar vardır!"
+  },
+  {
+    "id": "t7",
+    "kategori": "turkiye",
+    "baslik": "Üç Tarafı Denizler",
+    "metin": "Türkiye’nin üç tarafı Karadeniz, Akdeniz ve Ege Denizi ile çevrilidir; bir de Marmara Denizimiz vardır!"
+  },
+  {
+    "id": "t8",
+    "kategori": "turkiye",
+    "baslik": "Fındık Diyarı Karadeniz",
+    "metin": "Dünyadaki fındıkların büyük bölümü ülkemizin yemyeşil Karadeniz bahçelerinde yetişir!"
+  },
+  {
+    "id": "t9",
+    "kategori": "turkiye",
+    "baslik": "Tarihin Sıfır Noktası",
+    "metin": "Şanlıurfa’daki Göbeklitepe, insanların yaklaşık on iki bin yıl önce yaptığı dünyanın en eski tapınaklarındandır!"
+  },
+  {
+    "id": "t10",
+    "kategori": "turkiye",
+    "baslik": "23 Nisan Çocuk Bayramı",
+    "metin": "23 Nisan Ulusal Egemenlik ve Çocuk Bayramı, dünyada çocuklara armağan edilen ilk bayramdır!"
+  },
+  {
+    "id": "t11",
+    "kategori": "turkiye",
+    "baslik": "Dünyanın En Yüksek Dağı",
+    "metin": "Asya kıtasındaki Everest Dağı, yaklaşık dokuz kilometre yüksekliğiyle dünyanın en yüksek zirvesidir!"
+  },
+  {
+    "id": "t12",
+    "kategori": "turkiye",
+    "baslik": "Buzlar Kıtası Antarktika",
+    "metin": "Antarktika dünyanın en soğuk kıtasıdır; burada penguenler yaşar ve neredeyse her yer buzla kaplıdır!"
+  },
+  {
+    "id": "dn1",
+    "kategori": "dinozor",
+    "baslik": "Dinozorlar Ne Zaman Yaşadı?",
+    "metin": "Dinozorlar insanlardan milyonlarca yıl önce Dünya’mızda yaşadı; biz onları fosillerinden tanıyoruz!"
+  },
+  {
+    "id": "dn2",
+    "kategori": "dinozor",
+    "baslik": "Fosil Nedir?",
+    "metin": "Fosiller milyonlarca yıl önce yaşamış dinozorların ve bitkilerin kayalarda kalan taşlaşmış izleridir!"
+  },
+  {
+    "id": "dn3",
+    "kategori": "dinozor",
+    "baslik": "T-Rex’in Dev Dişleri",
+    "metin": "Tyrannosaurus Rex’in muz büyüklüğünde dev dişleri ve çok güçlü arka bacakları vardı!"
+  },
+  {
+    "id": "dn4",
+    "kategori": "dinozor",
+    "baslik": "Üç Boynuzlu Triceratops",
+    "metin": "Triceratops et değil sadece bitki yerdi; kafasındaki üç boynuzla kendini tehlikelerden korurdu!"
+  },
+  {
+    "id": "dn5",
+    "kategori": "dinozor",
+    "baslik": "Kuşlar Dinozor Akrabası!",
+    "metin": "Bilim insanları günümüzdeki tüm kuşların milyonlarca yıl önce yaşamış tüylü dinozorların akrabası olduğunu keşfetti!"
+  },
+  {
+    "id": "dn6",
+    "kategori": "dinozor",
+    "baslik": "Uzun Boyunlu Brachiosaurus",
+    "metin": "Brachiosaurus’un boynu bir zürafanın iki katından bile uzundu; en yüksek ağaç yapraklarını yerdi!"
+  },
+  {
+    "id": "dn7",
+    "kategori": "dinozor",
+    "baslik": "Stegosaurus’un Minik Beyni",
+    "metin": "Stegosaurus bir otobüs kadar büyüktü ama beyni sadece bir ceviz büyüklüğündeydi!"
+  },
+  {
+    "id": "dn8",
+    "kategori": "dinozor",
+    "baslik": "Tüylü Mamutlar",
+    "metin": "Mamutlar buz çağında yaşamış, soğuktan korunmak için kalın kürkleri olan dev fil akrabalarıydı!"
+  },
+  {
+    "id": "dn9",
+    "kategori": "dinozor",
+    "baslik": "Tekerleğin İcadı",
+    "metin": "İnsanlar binlerce yıl önce tekerleği icat edince ağır eşyaları taşımak ve seyahat etmek çok kolaylaştı!"
+  },
+  {
+    "id": "dn10",
+    "kategori": "dinozor",
+    "baslik": "İlk Yazı Kil Tabletlerdeydi",
+    "metin": "Kâğıt icat edilmeden çok önce insanlar yumuşak kil tabletlere sivri çubuklarla yazı yazarlardı!"
+  }
+]

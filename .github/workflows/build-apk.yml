@@ -1,0 +1,67 @@
+name: Halp Mobil Android & Huawei APK Derleme
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kodu İndir
+        uses: actions/checkout@v4
+
+      - name: Java 17 Kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Flutter Kur
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Paketleri Yükle
+        run: flutter pub get
+
+      - name: Kod Analizi ve Testler
+        run: |
+          flutter analyze
+          flutter test
+
+      - name: Android & Huawei Uyumlu Release APK Derle
+        run: flutter build apk --release
+
+      - name: APK Dosyasını İsimlendir
+        run: cp build/app/outputs/flutter-apk/app-release.apk halp-mobil-faz1.apk
+
+      - name: APK Yapısını Yükle (Artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: halp-mobil-apk
+          path: halp-mobil-faz1.apk
+          retention-days: 90
+
+      - name: Doğrudan İndirilebilir GitHub Release Yayınla
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: faz1-latest
+          name: "Halp Mobil — Faz 1 (Android & Huawei APK)"
+          body: |
+            ### Halp Mobil — Faz 1 (Native Flutter)
+            - Tamamen çevrimdışı, reklamsız, takipçisiz native mobil oyun
+            - 352 gerçek Halp ses kaydı gömülü + "Dinlemeden Geçme" eğitici kilidi
+            - Halp maskot & 10 temiz kostüm (`Gümüş Muhafız`, `Gökbilimci`, `Kaptan`, `Yıldız Işıltısı`)
+            - 100 sesli bilgi + Ebeveyn Kapısı + Gizlilik Politikası + Uygulama içi veri silme
+            - İlk 3 oyun tam oynanabilir: **Dinozor Kazı (60 Bölüm)**, **Boyama ve Çizim Defteri (20 Sayfa + Ayna Çizim)**, **Hafıza ve Bilgi (60 Bölüm)**
+
+            **Telefona Kurulum:** Aşağıdaki `halp-mobil-faz1.apk` dosyasına dokunup indirin ve açarak kurun.
+          files: halp-mobil-faz1.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
