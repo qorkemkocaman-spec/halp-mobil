@@ -96,6 +96,7 @@ class HalpDataLoader {
   List<HalpCard> cards = const [];
   Map<String, String> hafizaSvgs = const {};
   List<BoyamaTemplate> boyamaTemplates = const [];
+  Map<String, String> gamePreviews = const {};
 
   bool _loaded = false;
 
@@ -106,6 +107,7 @@ class HalpDataLoader {
       rootBundle.loadString('assets/data/cards.json'),
       rootBundle.loadString('assets/data/hafiza_svgs.json'),
       rootBundle.loadString('assets/data/boyama_templates.json'),
+      rootBundle.loadString('assets/data/game_previews.json'),
     ]);
 
     final factsList = jsonDecode(results[0]) as List;
@@ -125,6 +127,10 @@ class HalpDataLoader {
     boyamaTemplates = boyamaList
         .map((e) => BoyamaTemplate.fromJson(Map<String, dynamic>.from(e as Map)))
         .toList();
+
+    final previewsMap = jsonDecode(results[4]) as Map;
+    gamePreviews =
+        previewsMap.map((k, v) => MapEntry(k.toString(), v.toString()));
 
     _loaded = true;
   }

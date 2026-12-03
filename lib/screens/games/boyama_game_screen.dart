@@ -7,6 +7,7 @@ import '../../services/audio_service.dart';
 import '../../services/data_loader.dart';
 import '../../services/storage_service.dart';
 import '../../theme/halp_theme.dart';
+import '../../widgets/halp_game_ui.dart';
 import '../../widgets/halp_guide_dialog.dart';
 import '../../widgets/halp_mascot.dart';
 import '../../widgets/halp_speech_bar.dart';
@@ -58,7 +59,7 @@ class _StickerStamp {
 }
 
 class _UndoEntry {
-  final String type; // 'region', 'stroke', 'sticker'
+  final String type;
   final int? regionIdx;
   final Color? oldColor;
 
@@ -67,7 +68,7 @@ class _UndoEntry {
 
 enum _BoyamaTool { bucket, brush, sticker, eraser }
 
-/// 2. Oyun — Boyama ve Çizim Defteri (Native Vektör Hit-Test Boyama + Serbest & Ayna Çizim)
+/// 2. Oyun — Boyama ve Çizim Defteri (Geniş Tam Ekran Vektör Boyama + Serbest & Ayna Çizim)
 class BoyamaGameScreen extends StatefulWidget {
   const BoyamaGameScreen({super.key});
 
@@ -124,7 +125,8 @@ class _BoyamaGameScreenState extends State<BoyamaGameScreen> {
 
   void _openPage(BoyamaTemplate? template, {bool mirror = false}) {
     _audio.stopVoice();
-    final shapes = template != null ? _parseSvgShapes(template.svg) : <_VectorShape>[];
+    final shapes =
+        template != null ? _parseSvgShapes(template.svg) : <_VectorShape>[];
 
     setState(() {
       _inCanvas = true;
@@ -138,10 +140,10 @@ class _BoyamaGameScreenState extends State<BoyamaGameScreen> {
       _tool = template != null ? _BoyamaTool.bucket : _BoyamaTool.brush;
       _halpMood = HalpMood.mutlu;
       _speechText = mirror
-          ? '🪞 Yansımalı Ayna açık! Bir tarafa çiz, diğer tarafta aynısı hemen oluşsun!'
+          ? 'Yansımalı Ayna açık! Bir tarafa çiz, diğer tarafta aynısı hemen oluşsun!'
           : (template != null
-              ? 'Aşağıdan renk seç ve resmin en az %60’ını boyayıp yıldız kap!'
-              : 'Parmağınla özgürce çizim yap ve çıkartmalar yapıştır!');
+              ? 'Renk seç ve resmin en az %60’ını boyayıp yıldız kap!'
+              : 'Özgürce çizim yap ve çıkartmalar yapıştır!');
     });
 
     if (!_guideShownOnce) {
@@ -214,14 +216,11 @@ class _BoyamaGameScreenState extends State<BoyamaGameScreen> {
             ..lineTo(x2, y2);
         } else if (tag == 'path') {
           final d = node.getAttribute('d') ?? '';
-          if (d.isNotEmpty) {
-            path = parseSvgPathData(d);
-          }
+          if (d.isNotEmpty) path = parseSvgPathData(d);
         }
 
         if (path == null) continue;
 
-        // transform="rotate(deg cx cy)" desteği
         final transform = node.getAttribute('transform');
         if (transform != null && transform.startsWith('rotate(')) {
           final nums = RegExp(r'-?\d+(\.\d+)?')
@@ -269,24 +268,20 @@ class _BoyamaGameScreenState extends State<BoyamaGameScreen> {
     return fallback;
   }
 
-  // ===== İLERLEME & YILDIZ HESABI =====
-
-  int get _templateColorableCount =>
-      _shapes.where((s) => s.colorable).length;
+  int get _templateColorableCount => _shapes.where((s) => s.colorable).length;
 
   int get _templateColoredCount => _shapes
       .where((s) => s.colorable && s.currentFill != const Color(0xFFFFFFFF))
       .length;
 
-  int get _nonEraserStrokeCount =>
-      _strokes.where((s) => !s.isEraser).length;
+  int get _nonEraserStrokeCount => _strokes.where((s) => !s.isEraser).length;
 
   int get _progressPercent {
     if (_activeTemplate != null) {
       final total = _templateColorableCount;
       if (total == 0) return 0;
-      final extra = (_nonEraserStrokeCount * 0.4 + _stickersPlaced.length * 0.8)
-          .floor();
+      final extra =
+          (_nonEraserStrokeCount * 0.4 + _stickersPlaced.length * 0.8).floor();
       final effective = (_templateColoredCount + extra).clamp(0, total);
       return ((effective / total) * 100).round();
     } else {
@@ -296,13 +291,9 @@ class _BoyamaGameScreenState extends State<BoyamaGameScreen> {
   }
 
   bool get _isReadyToComplete {
-    if (_activeTemplate != null) {
-      return _progressPercent >= 60;
-    }
+    if (_activeTemplate != null) return _progressPercent >= 60;
     return _nonEraserStrokeCount >= 6 || _stickersPlaced.length >= 3;
   }
-
-  // ===== ETKİLEŞİMLER =====
 
   Offset _toCanvasPoint(Offset localPos, Size size) {
     return Offset(
@@ -314,7 +305,6 @@ class _BoyamaGameScreenState extends State<BoyamaGameScreen> {
   void _handleTap(Offset localPos, Size size) {
     final pt = _toCanvasPoint(localPos, size);
     if (_tool == _BoyamaTool.bucket && _activeTemplate != null) {
-      // Üstten alta doğru (ters sıra) hit-test
       for (int i = _shapes.length - 1; i >= 0; i--) {
         final s = _shapes[i];
         if (!s.colorable) continue;
@@ -325,9 +315,7 @@ class _BoyamaGameScreenState extends State<BoyamaGameScreen> {
             oldColor: s.currentFill,
           ));
           if (_undoStack.length > 40) _undoStack.removeAt(0);
-          setState(() {
-            s.currentFill = _activeColor;
-          });
+          setState(() => s.currentFill = _activeColor);
           _audio.playTap();
           return;
         }
@@ -364,9 +352,7 @@ class _BoyamaGameScreenState extends State<BoyamaGameScreen> {
     if (_tool != _BoyamaTool.brush && _tool != _BoyamaTool.eraser) return;
     if (_strokes.isEmpty) return;
     final pt = _toCanvasPoint(localPos, size);
-    setState(() {
-      _strokes.last.points.add(pt);
-    });
+    setState(() => _strokes.last.points.add(pt));
   }
 
   void _undo() {
@@ -374,7 +360,9 @@ class _BoyamaGameScreenState extends State<BoyamaGameScreen> {
     _audio.playTap();
     final last = _undoStack.removeLast();
     setState(() {
-      if (last.type == 'region' && last.regionIdx != null && last.oldColor != null) {
+      if (last.type == 'region' &&
+          last.regionIdx != null &&
+          last.oldColor != null) {
         _shapes[last.regionIdx!].currentFill = last.oldColor!;
       } else if (last.type == 'stroke' && _strokes.isNotEmpty) {
         _strokes.removeLast();
@@ -432,9 +420,12 @@ class _BoyamaGameScreenState extends State<BoyamaGameScreen> {
       listenable: _storage,
       builder: (context, _) {
         return Scaffold(
-          backgroundColor: HalpTheme.bgCream,
-          body: SafeArea(
-            child: _inCanvas ? _buildCanvasView() : _buildGalleryView(),
+          body: HalpBackdrop(
+            topColor: const Color(0xFFFFE4F0),
+            bottomColor: const Color(0xFFFFFBF2),
+            child: SafeArea(
+              child: _inCanvas ? _buildCanvasView() : _buildGalleryView(),
+            ),
           ),
         );
       },
@@ -443,568 +434,652 @@ class _BoyamaGameScreenState extends State<BoyamaGameScreen> {
 
   Widget _buildGalleryView() {
     final templates = _loader.boyamaTemplates;
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
-          child: Row(
-            children: [
-              _circleBtn('⬅️', () {
-                _audio.playTap();
-                Navigator.of(context).pop();
-              }),
-              const SizedBox(width: 10),
-              const Expanded(
-                child: Text(
-                  '🎨 Boyama Defteri',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w900,
-                    color: HalpTheme.textDark,
-                  ),
-                ),
-              ),
-              _starPill(),
-              const SizedBox(width: 8),
-              _soundBtn(),
-            ],
-          ),
-        ),
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(14, 6, 14, 24),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth >= 700;
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1020),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Serbest & Yansımalı Ayna + Nasıl Oynanır
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: HalpTheme.borderWarm, width: 2),
-                  ),
-                  child: Column(
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+                  child: Row(
                     children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: ElevatedButton.icon(
-                              onPressed: () {
-                                _audio.playTap();
-                                _openPage(null, mirror: false);
-                              },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: HalpTheme.coralPink,
-                                foregroundColor: Colors.white,
-                              ),
-                              icon: const Text('🖌️', style: TextStyle(fontSize: 18)),
-                              label: const Text('Serbest Çiz'),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: ElevatedButton.icon(
-                              onPressed: () {
-                                _audio.playTap();
-                                _openPage(null, mirror: true);
-                              },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: HalpTheme.lavender,
-                                foregroundColor: Colors.white,
-                              ),
-                              icon: const Text('🪞', style: TextStyle(fontSize: 18)),
-                              label: const Text('Ayna Çizim'),
-                            ),
-                          ),
-                        ],
+                      HalpIconCircleBtn(
+                        icon: Icons.arrow_back_rounded,
+                        onTap: () {
+                          _audio.playTap();
+                          Navigator.of(context).pop();
+                        },
                       ),
-                      const SizedBox(height: 10),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 48,
-                        child: OutlinedButton.icon(
-                          onPressed: () =>
-                              HalpGuideDialog.show(context, 'boyama'),
-                          style: OutlinedButton.styleFrom(
-                            side: const BorderSide(
-                                color: Color(0xFFD98A00), width: 2),
-                            backgroundColor: const Color(0xFFFFF8E1),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                          ),
-                          icon: const Text('❓', style: TextStyle(fontSize: 16)),
-                          label: const Text(
-                            'Nasıl Oynanır? (Halp Anlatsın)',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w900,
-                              color: Color(0xFF9C5800),
-                            ),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Text(
+                          'Boyama ve Çizim Defteri',
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w900,
+                            color: HalpTheme.textDark,
                           ),
                         ),
                       ),
+                      HalpStarBadge(stars: _storage.starBalance),
+                      const SizedBox(width: 8),
+                      _soundBtn(),
                     ],
                   ),
                 ),
-                const SizedBox(height: 14),
-                Text(
-                  '🖼️ 20 Boyama Sayfası (${_storage.boyamaCompleted.length}/20 Tamamlandı)',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w900,
-                    color: HalpTheme.textDark,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: templates.length,
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    mainAxisSpacing: 10,
-                    crossAxisSpacing: 10,
-                    childAspectRatio: 1.05,
-                  ),
-                  itemBuilder: (context, idx) {
-                    final tpl = templates[idx];
-                    final done = _storage.boyamaCompleted.contains(tpl.id);
-                    return InkWell(
-                      onTap: () {
-                        _audio.playTap();
-                        _openPage(tpl);
-                      },
-                      borderRadius: BorderRadius.circular(22),
-                      child: Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(22),
-                          border: Border.all(
-                            color: done
-                                ? HalpTheme.leafGreen
-                                : HalpTheme.borderWarm,
-                            width: done ? 2.8 : 2,
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(14, 6, 14, 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(
+                                color:
+                                    HalpTheme.coralPink.withValues(alpha: 0.45),
+                                width: 2.5),
+                          ),
+                          child: Wrap(
+                            spacing: 10,
+                            runSpacing: 10,
+                            children: [
+                              HalpToyButton(
+                                label: 'Serbest Çizim',
+                                icon: Icons.brush_rounded,
+                                color: HalpTheme.coralPink,
+                                height: 50,
+                                onTap: () {
+                                  _audio.playTap();
+                                  _openPage(null, mirror: false);
+                                },
+                              ),
+                              HalpToyButton(
+                                label: 'Yansımalı Ayna Çizim',
+                                icon: Icons.flip_rounded,
+                                color: HalpTheme.lavender,
+                                height: 50,
+                                onTap: () {
+                                  _audio.playTap();
+                                  _openPage(null, mirror: true);
+                                },
+                              ),
+                              HalpToyButton(
+                                label: 'Nasıl Oynanır?',
+                                icon: Icons.help_outline_rounded,
+                                color: HalpTheme.sunnyYellow,
+                                textColor: const Color(0xFF78350F),
+                                height: 50,
+                                onTap: () =>
+                                    HalpGuideDialog.show(context, 'boyama'),
+                              ),
+                            ],
                           ),
                         ),
-                        child: Column(
-                          children: [
-                            Expanded(
-                              child: Stack(
-                                children: [
-                                  Positioned.fill(
-                                    child: ClipRRect(
-                                      borderRadius: BorderRadius.circular(14),
-                                      child: Container(
-                                        color: const Color(0xFFFAFAFA),
-                                        child: SvgPicture.string(
-                                          tpl.svg,
-                                          fit: BoxFit.contain,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  if (done)
-                                    Positioned(
-                                      top: 4,
-                                      right: 4,
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 6, vertical: 2),
-                                        decoration: BoxDecoration(
-                                          color: HalpTheme.leafGreen,
-                                          borderRadius:
-                                              BorderRadius.circular(10),
-                                        ),
-                                        child: const Text(
-                                          '✓ ★',
-                                          style: TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w900,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              '${tpl.icon} ${tpl.name}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w900,
-                                color: HalpTheme.textDark,
-                              ),
-                            ),
-                          ],
+                        const SizedBox(height: 14),
+                        Text(
+                          '20 Boyama Sayfası (${_storage.boyamaCompleted.length}/20 Tamamlandı)',
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w900,
+                            color: HalpTheme.textDark,
+                          ),
                         ),
-                      ),
-                    );
-                  },
+                        const SizedBox(height: 10),
+                        GridView.builder(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: templates.length,
+                          gridDelegate:
+                              SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: isWide ? 4 : 2,
+                            mainAxisSpacing: 12,
+                            crossAxisSpacing: 12,
+                            childAspectRatio: 1.05,
+                          ),
+                          itemBuilder: (context, idx) {
+                            final tpl = templates[idx];
+                            final done =
+                                _storage.boyamaCompleted.contains(tpl.id);
+                            return InkWell(
+                              onTap: () {
+                                _audio.playTap();
+                                _openPage(tpl);
+                              },
+                              borderRadius: BorderRadius.circular(22),
+                              child: Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(22),
+                                  border: Border.all(
+                                    color: done
+                                        ? HalpTheme.leafGreen
+                                        : HalpTheme.borderWarm,
+                                    width: done ? 3 : 2,
+                                  ),
+                                  boxShadow: const [
+                                    BoxShadow(
+                                      color: Color(0x14000000),
+                                      blurRadius: 8,
+                                      offset: Offset(0, 4),
+                                    ),
+                                  ],
+                                ),
+                                child: Column(
+                                  children: [
+                                    Expanded(
+                                      child: Stack(
+                                        children: [
+                                          Positioned.fill(
+                                            child: ClipRRect(
+                                              borderRadius:
+                                                  BorderRadius.circular(14),
+                                              child: Container(
+                                                color: const Color(0xFFFAFAFA),
+                                                child: SvgPicture.string(
+                                                  tpl.svg,
+                                                  fit: BoxFit.contain,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                          if (done)
+                                            Positioned(
+                                              top: 4,
+                                              right: 4,
+                                              child: Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal: 6,
+                                                        vertical: 2),
+                                                decoration: BoxDecoration(
+                                                  color: HalpTheme.leafGreen,
+                                                  borderRadius:
+                                                      BorderRadius.circular(10),
+                                                ),
+                                                child: const Text(
+                                                  '✓ ★',
+                                                  style: TextStyle(
+                                                    color: Colors.white,
+                                                    fontSize: 11,
+                                                    fontWeight: FontWeight.w900,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      tpl.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w900,
+                                        color: HalpTheme.textDark,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ],
             ),
           ),
-        ),
-      ],
+        );
+      },
     );
   }
 
   Widget _buildCanvasView() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 6, 10, 10),
-      child: Column(
-        children: [
-          // Üst Bar
-          Row(
+    return LayoutBuilder(
+      builder: (context, outerBox) {
+        final isWide = outerBox.maxWidth >= 740;
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+          child: Column(
             children: [
-              _circleBtn('🖼️', () {
-                _audio.stopVoice();
-                _audio.playTap();
-                setState(() => _inCanvas = false);
-              }),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  _activeTemplate != null
-                      ? '${_activeTemplate!.icon} ${_activeTemplate!.name}'
-                      : (_mirrorMode ? '🪞 Yansımalı Ayna' : '🖌️ Serbest Çizim'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w900,
-                    color: HalpTheme.textDark,
-                  ),
-                ),
-              ),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: _isReadyToComplete
-                      ? const Color(0xFFDCFCE7)
-                      : const Color(0xFFFFF3C4),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: _isReadyToComplete
-                        ? HalpTheme.leafGreen
-                        : HalpTheme.sunnyOrange,
-                    width: 2,
-                  ),
-                ),
-                child: Text(
-                  '%$_progressPercent',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w900,
-                    fontSize: 13,
-                    color: HalpTheme.textDark,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              _soundBtn(),
-            ],
-          ),
-          const SizedBox(height: 8),
-          HalpSpeechBar(
-            message: _speechText,
-            mood: _halpMood,
-            accentColor: HalpTheme.coralPink,
-            onGuideTap: () => HalpGuideDialog.show(context, 'boyama'),
-          ),
-          const SizedBox(height: 8),
-          // Araç Çubuğu
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                if (_activeTemplate != null)
-                  _toolBtn('🪣 Kova', _BoyamaTool.bucket),
-                _toolBtn('🖌️ Fırça', _BoyamaTool.brush),
-                _toolBtn('⭐ Çıkartma', _BoyamaTool.sticker),
-                _toolBtn('🧽 Silgi', _BoyamaTool.eraser),
-                const SizedBox(width: 6),
-                _actionChip('↩️ Geri Al', _undo),
-                const SizedBox(width: 6),
-                _actionChip('🗑️ Temizle', () {
-                  _audio.playTap();
-                  _openPage(_activeTemplate, mirror: _mirrorMode);
-                }),
-              ],
-            ),
-          ),
-          if (_tool == _BoyamaTool.sticker) ...[
-            const SizedBox(height: 6),
-            SizedBox(
-              height: 48,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: _stickers.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 6),
-                itemBuilder: (context, idx) {
-                  final em = _stickers[idx];
-                  final sel = em == _activeSticker;
-                  return InkWell(
+              // Üst Bar
+              Row(
+                children: [
+                  HalpIconCircleBtn(
+                    icon: Icons.collections_rounded,
+                    iconColor: HalpTheme.coralPink,
+                    tooltip: 'Sayfalara Dön',
+                    size: 44,
                     onTap: () {
+                      _audio.stopVoice();
                       _audio.playTap();
-                      setState(() => _activeSticker = em);
+                      setState(() => _inCanvas = false);
                     },
-                    borderRadius: BorderRadius.circular(14),
-                    child: Container(
-                      width: 48,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: sel ? const Color(0xFFFFF3C4) : Colors.white,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: sel
-                              ? HalpTheme.sunnyOrange
-                              : HalpTheme.borderWarm,
-                          width: sel ? 2.5 : 1.8,
-                        ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      _activeTemplate != null
+                          ? _activeTemplate!.name
+                          : (_mirrorMode ? 'Yansımalı Ayna' : 'Serbest Çizim'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                        color: HalpTheme.textDark,
                       ),
-                      child: Text(em, style: const TextStyle(fontSize: 24)),
                     ),
-                  );
-                },
+                  ),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: _isReadyToComplete
+                          ? const Color(0xFFDCFCE7)
+                          : const Color(0xFFFFF3C4),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: _isReadyToComplete
+                            ? HalpTheme.leafGreen
+                            : HalpTheme.sunnyOrange,
+                        width: 2,
+                      ),
+                    ),
+                    child: Text(
+                      '%$_progressPercent Boyandı',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 13,
+                        color: HalpTheme.textDark,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  _soundBtn(),
+                ],
               ),
-            ),
-          ],
-          const SizedBox(height: 8),
-          // Çizim / Boyama Tuvali
-          Expanded(
-            child: Center(
-              child: AspectRatio(
-                aspectRatio: _cw / _ch,
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final size = Size(constraints.maxWidth, constraints.maxHeight);
-                    return Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(22),
-                        border:
-                            Border.all(color: HalpTheme.coralPink, width: 3.5),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color(0x1F000000),
-                            blurRadius: 12,
-                            offset: Offset(0, 6),
+              const SizedBox(height: 6),
+              HalpSpeechBar(
+                message: _speechText,
+                mood: _halpMood,
+                accentColor: HalpTheme.coralPink,
+                onGuideTap: () => HalpGuideDialog.show(context, 'boyama'),
+              ),
+              const SizedBox(height: 8),
+
+              // Geniş Ekranda: Sol Büyük Tuval + Sağ Araç & Renk Paneli!
+              Expanded(
+                child: isWide
+                    ? Row(
+                        children: [
+                          Expanded(child: _buildBigCanvas()),
+                          const SizedBox(width: 12),
+                          SizedBox(
+                            width: 250,
+                            child: _buildWideSidePanel(),
+                          ),
+                        ],
+                      )
+                    : Column(
+                        children: [
+                          _buildCompactToolRow(),
+                          if (_tool == _BoyamaTool.sticker) ...[
+                            const SizedBox(height: 6),
+                            _buildStickerStrip(),
+                          ],
+                          const SizedBox(height: 6),
+                          Expanded(child: _buildBigCanvas()),
+                          const SizedBox(height: 8),
+                          _buildColorRow(),
+                          const SizedBox(height: 8),
+                          SizedBox(
+                            width: double.infinity,
+                            child: HalpToyButton(
+                              label: _isReadyToComplete
+                                  ? 'Resmi Tamamladım! Yıldız Kap!'
+                                  : 'Tamamla (%$_progressPercent / %60)',
+                              icon: Icons.star_rounded,
+                              color: _isReadyToComplete
+                                  ? HalpTheme.leafGreen
+                                  : HalpTheme.sunnyOrange,
+                              height: 48,
+                              onTap: _finishPainting,
+                            ),
                           ),
                         ],
                       ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(18),
-                        child: GestureDetector(
-                          onTapUp: (d) => _handleTap(d.localPosition, size),
-                          onPanStart: (d) =>
-                              _handlePanStart(d.localPosition, size),
-                          onPanUpdate: (d) =>
-                              _handlePanUpdate(d.localPosition, size),
-                          child: CustomPaint(
-                            size: size,
-                            painter: _BoyamaCanvasPainter(
-                              shapes: _shapes,
-                              strokes: _strokes,
-                              stickers: _stickersPlaced,
-                              mirrorMode: _mirrorMode,
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildWideSidePanel() {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.95),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+            color: HalpTheme.coralPink.withValues(alpha: 0.45), width: 2.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'Araçlar',
+            style: TextStyle(
+              fontWeight: FontWeight.w900,
+              fontSize: 14,
+              color: HalpTheme.textDark,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              if (_activeTemplate != null)
+                _toolChip('Kova', Icons.format_color_fill_rounded, _BoyamaTool.bucket),
+              _toolChip('Fırça', Icons.brush_rounded, _BoyamaTool.brush),
+              _toolChip('Çıkartma', Icons.auto_awesome_rounded, _BoyamaTool.sticker),
+              _toolChip('Silgi', Icons.cleaning_services_rounded, _BoyamaTool.eraser),
+            ],
+          ),
+          if (_tool == _BoyamaTool.sticker) ...[
+            const SizedBox(height: 8),
+            _buildStickerStrip(),
+          ],
+          const SizedBox(height: 10),
+          const Text(
+            'Renkler',
+            style: TextStyle(
+              fontWeight: FontWeight.w900,
+              fontSize: 14,
+              color: HalpTheme.textDark,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: _palette.map((e) => _colorDot(e.value, 42)).toList(),
+          ),
+          const Spacer(),
+          Row(
+            children: [
+              Expanded(
+                child: HalpToyButton(
+                  label: 'Geri Al',
+                  icon: Icons.undo_rounded,
+                  color: const Color(0xFFFFF3C4),
+                  textColor: HalpTheme.textDark,
+                  height: 44,
+                  fontSize: 13,
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  onTap: _undo,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: HalpToyButton(
+                  label: 'Temizle',
+                  icon: Icons.delete_outline_rounded,
+                  color: const Color(0xFFFEE2E2),
+                  textColor: const Color(0xFF991B1B),
+                  height: 44,
+                  fontSize: 13,
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  onTap: () {
+                    _audio.playTap();
+                    _openPage(_activeTemplate, mirror: _mirrorMode);
                   },
                 ),
               ),
-            ),
+            ],
           ),
           const SizedBox(height: 8),
-          // 12 Renk Paleti
-          SizedBox(
-            height: 48,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: _palette.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 8),
-              itemBuilder: (context, idx) {
-                final entry = _palette[idx];
-                final sel = entry.value == _activeColor;
-                return InkWell(
-                  onTap: () {
-                    _audio.playTap();
-                    setState(() {
-                      _activeColor = entry.value;
-                      if (_tool == _BoyamaTool.eraser) {
-                        _tool = _BoyamaTool.brush;
-                      }
-                    });
-                  },
-                  borderRadius: BorderRadius.circular(24),
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: entry.value,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: sel ? HalpTheme.textDark : Colors.grey.shade400,
-                        width: sel ? 4 : 2,
-                      ),
-                      boxShadow: sel
-                          ? const [
-                              BoxShadow(
-                                color: Color(0x33000000),
-                                blurRadius: 6,
-                                offset: Offset(0, 2),
-                              ),
-                            ]
-                          : null,
-                    ),
-                    child: sel
-                        ? Icon(
-                            Icons.check,
-                            size: 20,
-                            color: entry.value.computeLuminance() > 0.65
-                                ? HalpTheme.textDark
-                                : Colors.white,
-                          )
-                        : null,
-                  ),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            height: 54,
-            child: ElevatedButton.icon(
-              onPressed: _finishPainting,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _isReadyToComplete
-                    ? HalpTheme.leafGreen
-                    : HalpTheme.sunnyOrange,
-                foregroundColor: Colors.white,
-              ),
-              icon: const Text('⭐', style: TextStyle(fontSize: 20)),
-              label: Text(
-                _isReadyToComplete
-                    ? 'Resmi Tamamladım! Yıldız Kap!'
-                    : 'Resmi Tamamladım (%$_progressPercent / %60)',
-              ),
-            ),
+          HalpToyButton(
+            label: _isReadyToComplete
+                ? 'Tamamladım!'
+                : 'Tamamla (%$_progressPercent)',
+            icon: Icons.star_rounded,
+            color: _isReadyToComplete
+                ? HalpTheme.leafGreen
+                : HalpTheme.sunnyOrange,
+            height: 50,
+            onTap: _finishPainting,
           ),
         ],
       ),
     );
   }
 
-  Widget _toolBtn(String label, _BoyamaTool tool) {
-    final sel = _tool == tool;
-    return Padding(
-      padding: const EdgeInsets.only(right: 6),
-      child: InkWell(
-        onTap: () {
-          _audio.playTap();
-          setState(() {
-            _tool = tool;
-            if (tool == _BoyamaTool.bucket) {
-              _speechText = 'Renk seç ve resmin parçalarına dokunarak boya!';
-            } else if (tool == _BoyamaTool.brush) {
-              _speechText = 'Parmağınla özgürce çizim yap!';
-            } else if (tool == _BoyamaTool.sticker) {
-              _speechText = 'Bir çıkartma seç ve resme dokunup yapıştır!';
-            } else {
-              _speechText = 'Silgiyle fırça çizimlerini silebilirsin!';
-            }
-          });
-        },
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            color: sel ? HalpTheme.coralPink : Colors.white,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: sel ? HalpTheme.coralPink : HalpTheme.borderWarm,
-              width: 2,
+  Widget _buildBigCanvas() {
+    return LayoutBuilder(
+      builder: (context, box) {
+        final aspect = _cw / _ch;
+        double w = box.maxWidth;
+        double h = w / aspect;
+        if (h > box.maxHeight) {
+          h = box.maxHeight;
+          w = h * aspect;
+        }
+        final size = Size(w, h);
+        return Center(
+          child: Container(
+            width: w,
+            height: h,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: HalpTheme.coralPink, width: 4),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x22000000),
+                  blurRadius: 16,
+                  offset: Offset(0, 6),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: GestureDetector(
+                onTapUp: (d) => _handleTap(d.localPosition, size),
+                onPanStart: (d) => _handlePanStart(d.localPosition, size),
+                onPanUpdate: (d) => _handlePanUpdate(d.localPosition, size),
+                child: CustomPaint(
+                  size: size,
+                  painter: _BoyamaCanvasPainter(
+                    shapes: _shapes,
+                    strokes: _strokes,
+                    stickers: _stickersPlaced,
+                    mirrorMode: _mirrorMode,
+                  ),
+                ),
+              ),
             ),
           ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontWeight: FontWeight.w900,
-              fontSize: 13,
-              color: sel ? Colors.white : HalpTheme.textDark,
-            ),
+        );
+      },
+    );
+  }
+
+  Widget _buildCompactToolRow() {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          if (_activeTemplate != null)
+            _toolChip('Kova', Icons.format_color_fill_rounded, _BoyamaTool.bucket),
+          const SizedBox(width: 6),
+          _toolChip('Fırça', Icons.brush_rounded, _BoyamaTool.brush),
+          const SizedBox(width: 6),
+          _toolChip('Çıkartma', Icons.auto_awesome_rounded, _BoyamaTool.sticker),
+          const SizedBox(width: 6),
+          _toolChip('Silgi', Icons.cleaning_services_rounded, _BoyamaTool.eraser),
+          const SizedBox(width: 6),
+          HalpIconCircleBtn(
+            icon: Icons.undo_rounded,
+            size: 40,
+            onTap: _undo,
           ),
-        ),
+          const SizedBox(width: 6),
+          HalpIconCircleBtn(
+            icon: Icons.delete_outline_rounded,
+            iconColor: Colors.redAccent,
+            size: 40,
+            onTap: () {
+              _audio.playTap();
+              _openPage(_activeTemplate, mirror: _mirrorMode);
+            },
+          ),
+        ],
       ),
     );
   }
 
-  Widget _actionChip(String label, VoidCallback onTap) {
+  Widget _toolChip(String label, IconData icon, _BoyamaTool tool) {
+    final sel = _tool == tool;
     return InkWell(
-      onTap: onTap,
+      onTap: () {
+        _audio.playTap();
+        setState(() {
+          _tool = tool;
+          if (tool == _BoyamaTool.bucket) {
+            _speechText = 'Renk seç ve resmin parçalarına dokunarak boya!';
+          } else if (tool == _BoyamaTool.brush) {
+            _speechText = 'Özgürce çizim yap!';
+          } else if (tool == _BoyamaTool.sticker) {
+            _speechText = 'Bir çıkartma seç ve resme dokunup yapıştır!';
+          } else {
+            _speechText = 'Silgiyle fırça çizimlerini silebilirsin!';
+          }
+        });
+      },
       borderRadius: BorderRadius.circular(14),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
-          color: const Color(0xFFFFF8E1),
+          color: sel ? HalpTheme.coralPink : Colors.white,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFE5C87B), width: 2),
-        ),
-        child: Text(
-          label,
-          style: const TextStyle(
-            fontWeight: FontWeight.w900,
-            fontSize: 13,
-            color: HalpTheme.textDark,
+          border: Border.all(
+            color: sel ? HalpTheme.coralPink : HalpTheme.borderWarm,
+            width: 2,
           ),
         ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 17, color: sel ? Colors.white : HalpTheme.textDark),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: TextStyle(
+                fontWeight: FontWeight.w900,
+                fontSize: 12.5,
+                color: sel ? Colors.white : HalpTheme.textDark,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _circleBtn(String emoji, VoidCallback onTap) {
+  Widget _buildStickerStrip() {
+    return SizedBox(
+      height: 44,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: _stickers.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 6),
+        itemBuilder: (context, idx) {
+          final em = _stickers[idx];
+          final sel = em == _activeSticker;
+          return InkWell(
+            onTap: () {
+              _audio.playTap();
+              setState(() => _activeSticker = em);
+            },
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              width: 44,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: sel ? const Color(0xFFFFF3C4) : Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: sel ? HalpTheme.sunnyOrange : HalpTheme.borderWarm,
+                  width: sel ? 2.5 : 1.8,
+                ),
+              ),
+              child: Text(em, style: const TextStyle(fontSize: 22)),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildColorRow() {
+    return SizedBox(
+      height: 46,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: _palette.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (context, idx) => _colorDot(_palette[idx].value, 42),
+      ),
+    );
+  }
+
+  Widget _colorDot(Color color, double size) {
+    final sel = color == _activeColor;
     return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
+      onTap: () {
+        _audio.playTap();
+        setState(() {
+          _activeColor = color;
+          if (_tool == _BoyamaTool.eraser) _tool = _BoyamaTool.brush;
+        });
+      },
+      borderRadius: BorderRadius.circular(size / 2),
       child: Container(
-        width: 50,
-        height: 50,
-        alignment: Alignment.center,
+        width: size,
+        height: size,
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: HalpTheme.borderWarm, width: 2),
+          color: color,
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: sel ? HalpTheme.textDark : Colors.grey.shade400,
+            width: sel ? 4 : 2,
+          ),
         ),
-        child: Text(emoji, style: const TextStyle(fontSize: 21)),
-      ),
-    );
-  }
-
-  Widget _starPill() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFF3C4),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFF4C45D), width: 2),
-      ),
-      child: Text(
-        '★ ${_storage.starBalance}',
-        style: const TextStyle(
-          fontWeight: FontWeight.w900,
-          color: Color(0xFF8A4B00),
-          fontSize: 15,
-        ),
+        child: sel
+            ? Icon(
+                Icons.check_rounded,
+                size: 20,
+                color: color.computeLuminance() > 0.65
+                    ? HalpTheme.textDark
+                    : Colors.white,
+              )
+            : null,
       ),
     );
   }
@@ -1012,12 +1087,15 @@ class _BoyamaGameScreenState extends State<BoyamaGameScreen> {
   Widget _soundBtn() {
     return ValueListenableBuilder<bool>(
       valueListenable: _audio.soundEnabled,
-      builder: (context, enabled, _) {
-        return _circleBtn(enabled ? '🔊' : '🔇', () {
+      builder: (context, enabled, _) => HalpIconCircleBtn(
+        icon: enabled ? Icons.volume_up_rounded : Icons.volume_off_rounded,
+        iconColor: enabled ? HalpTheme.mintGreen : Colors.redAccent,
+        size: 44,
+        onTap: () {
           final next = _audio.toggleEnabled();
           _storage.setSoundEnabled(next);
-        });
-      },
+        },
+      ),
     );
   }
 }
@@ -1042,13 +1120,11 @@ class _BoyamaCanvasPainter extends CustomPainter {
     canvas.save();
     canvas.scale(sx, sy);
 
-    // 1. Beyaz zemin
     canvas.drawRect(
       const Rect.fromLTWH(0, 0, 640, 480),
       Paint()..color = Colors.white,
     );
 
-    // 2. Vektör şablon şekilleri
     for (final s in shapes) {
       if (s.currentFill != Colors.transparent) {
         canvas.drawPath(
@@ -1071,7 +1147,6 @@ class _BoyamaCanvasPainter extends CustomPainter {
       }
     }
 
-    // 3. Ayna modu orta çizgisi
     if (mirrorMode) {
       final linePaint = Paint()
         ..color = const Color(0x889775FA)
@@ -1081,7 +1156,6 @@ class _BoyamaCanvasPainter extends CustomPainter {
       }
     }
 
-    // 4. Fırça & Silgi katmanı (silgi sadece fırça çizimlerini siler!)
     if (strokes.isNotEmpty) {
       canvas.saveLayer(const Rect.fromLTWH(0, 0, 640, 480), Paint());
       for (final st in strokes) {
@@ -1103,11 +1177,11 @@ class _BoyamaCanvasPainter extends CustomPainter {
       canvas.restore();
     }
 
-    // 5. Çıkartmalar
     for (final sticker in stickers) {
       _drawEmoji(canvas, sticker.emoji, sticker.pos);
       if (sticker.mirror) {
-        _drawEmoji(canvas, sticker.emoji, Offset(640 - sticker.pos.dx, sticker.pos.dy));
+        _drawEmoji(
+            canvas, sticker.emoji, Offset(640 - sticker.pos.dx, sticker.pos.dy));
       }
     }
 

@@ -6,6 +6,7 @@ import '../../services/audio_service.dart';
 import '../../services/data_loader.dart';
 import '../../services/storage_service.dart';
 import '../../theme/halp_theme.dart';
+import '../../widgets/halp_game_ui.dart';
 import '../../widgets/halp_guide_dialog.dart';
 import '../../widgets/halp_mascot.dart';
 import '../../widgets/halp_speech_bar.dart';
@@ -37,7 +38,6 @@ class _HafizaLevel {
   final int no;
   final String worldId;
   final int pairs;
-  final int columns;
   final int previewMs;
   final int target3Sec;
   final int target2Sec;
@@ -46,7 +46,6 @@ class _HafizaLevel {
     required this.no,
     required this.worldId,
     required this.pairs,
-    required this.columns,
     required this.previewMs,
     required this.target3Sec,
     required this.target2Sec,
@@ -83,7 +82,9 @@ class _BoardCard {
   });
 }
 
-/// 3. Oyun — 60 Bölümlü Hafıza ve Bilgi Eşleştirme (4 Tema + Gerçek Halp Sesli Bilgiler)
+/// 3. Oyun — 60 Bölümlü Hafıza ve Bilgi Eşleştirme
+/// SIFIR KAYDIRMA GARANTİSİ: LayoutBuilder ile her ekranda (telefon, tablet, Windows)
+/// tüm kartlar tek ekrana tam sığar ve en büyük net boyutta çizilir!
 class HafizaGameScreen extends StatefulWidget {
   const HafizaGameScreen({super.key});
 
@@ -164,17 +165,16 @@ class _HafizaGameScreenState extends State<HafizaGameScreen> {
     final list = <_HafizaLevel>[];
     for (int i = 0; i < 20; i++) {
       final no = 1 + i;
-      int pairs = 2, cols = 2, prevMs = 2400, h3 = 18;
+      int pairs = 2, prevMs = 2400, h3 = 18;
       if (no >= 5 && no <= 10) {
-        pairs = 3; cols = 3; prevMs = 2800; h3 = 28;
+        pairs = 3; prevMs = 2800; h3 = 28;
       } else if (no >= 11) {
-        pairs = 4; cols = 4; prevMs = 3200; h3 = 38;
+        pairs = 4; prevMs = 3200; h3 = 38;
       }
       list.add(_HafizaLevel(
         no: no,
         worldId: 'dunya-1',
         pairs: pairs,
-        columns: cols,
         previewMs: prevMs,
         target3Sec: h3,
         target2Sec: (h3 * 1.75).round(),
@@ -188,7 +188,6 @@ class _HafizaGameScreenState extends State<HafizaGameScreen> {
         no: no,
         worldId: 'dunya-2',
         pairs: six ? 6 : 8,
-        columns: 4,
         previewMs: six ? 3500 : 4000,
         target3Sec: h3,
         target2Sec: (h3 * 1.7).round(),
@@ -202,7 +201,6 @@ class _HafizaGameScreenState extends State<HafizaGameScreen> {
         no: no,
         worldId: 'dunya-3',
         pairs: eight ? 8 : 10,
-        columns: eight ? 4 : 5,
         previewMs: eight ? 3000 : 4200,
         target3Sec: h3,
         target2Sec: (h3 * 1.65).round(),
@@ -351,6 +349,27 @@ class _HafizaGameScreenState extends State<HafizaGameScreen> {
     return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
   }
 
+  /// Kart sayısına ve ekranın en/boy oranına göre en ideal (sütun, satır) çiftini seçer
+  (int, int) _gridDims(int totalCards, double availW, double availH) {
+    final isWide = availW >= availH * 1.05;
+    switch (totalCards) {
+      case 4:
+        return (2, 2);
+      case 6:
+        return isWide ? (3, 2) : (2, 3);
+      case 8:
+        return isWide ? (4, 2) : (2, 4);
+      case 12:
+        return isWide ? (4, 3) : (3, 4);
+      case 16:
+        return (4, 4);
+      case 20:
+        return isWide ? (5, 4) : (4, 5);
+      default:
+        return (4, (totalCards / 4).ceil());
+    }
+  }
+
   Future<void> _startLevel(int no) async {
     _clearTimers();
     _audio.stopVoice();
@@ -444,7 +463,6 @@ class _HafizaGameScreenState extends State<HafizaGameScreen> {
     final c2 = _cards[i2];
 
     if (c1.data.id == c2.data.id) {
-      // EŞLEŞME!
       _audio.playPlace();
       setState(() {
         c1.isMatched = true;
@@ -453,7 +471,7 @@ class _HafizaGameScreenState extends State<HafizaGameScreen> {
         _streak += 1;
         _openIndices = [];
         _halpMood = HalpMood.sevinc;
-        _speechTitle = '💡 ${c1.data.factTitle}';
+        _speechTitle = c1.data.factTitle;
         _speechText = c1.data.factText;
         _lastFactClip = c1.data.audioClip;
       });
@@ -464,7 +482,6 @@ class _HafizaGameScreenState extends State<HafizaGameScreen> {
         _audio.speakClip(c1.data.audioClip);
       }
     } else {
-      // EŞLEŞMEDİ — nazik geri kapat
       _audio.playGentleNudge();
       setState(() {
         _streak = 0;
@@ -489,7 +506,12 @@ class _HafizaGameScreenState extends State<HafizaGameScreen> {
     if (_openIndices.length == 1) {
       t1 = _openIndices.first;
       final id = _cards[t1].data.id;
-      t2 = _cards.indexWhere((c) => !c.isMatched && c.data.id == id && _cards.indexOf(c) != t1);
+      for (int i = 0; i < _cards.length; i++) {
+        if (i != t1 && !_cards[i].isMatched && _cards[i].data.id == id) {
+          t2 = i;
+          break;
+        }
+      }
     } else {
       for (int i = 0; i < _cards.length; i++) {
         if (_cards[i].isMatched) continue;
@@ -580,8 +602,8 @@ class _HafizaGameScreenState extends State<HafizaGameScreen> {
               ? 'Harikasın ${_storage.displayName}!'
               : 'Aferin ${_storage.displayName}!'),
       subtitle:
-          '⏱ ${_formatTime(_elapsedSec)} • $_moves Hamle • $starsEarned Yıldız${diff > 0 ? ' (+$diff ortak yıldız)' : ''}',
-      infoTitle: 'Halp’in Bilgisi: ${lastCard.factTitle} 💡',
+          'Süre: ${_formatTime(_elapsedSec)} • $_moves Hamle • $starsEarned Yıldız${diff > 0 ? ' (+$diff ortak yıldız)' : ''}',
+      infoTitle: 'Halp’in Bilgisi: ${lastCard.factTitle}',
       infoText: lastCard.factText,
       infoAudioClip: lastCard.audioClip,
       showNextButton: canGoNext,
@@ -610,9 +632,12 @@ class _HafizaGameScreenState extends State<HafizaGameScreen> {
       listenable: _storage,
       builder: (context, _) {
         return Scaffold(
-          backgroundColor: HalpTheme.bgCream,
-          body: SafeArea(
-            child: _inGame ? _buildGameView() : _buildMapView(),
+          body: HalpBackdrop(
+            topColor: const Color(0xFFEDE7FF),
+            bottomColor: const Color(0xFFFFFBF2),
+            child: SafeArea(
+              child: _inGame ? _buildGameView() : _buildMapView(),
+            ),
           ),
         );
       },
@@ -626,393 +651,430 @@ class _HafizaGameScreenState extends State<HafizaGameScreen> {
     );
     final nextNo = _nextLevel(w);
     const themes = [
-      ('hayvanlar', '🐾 Hayvanlar'),
-      ('meyveler', '🍎 Meyveler'),
-      ('uzay', '🪐 Uzay'),
-      ('mitoloji', '🐉 Mitoloji'),
+      ('hayvanlar', 'Hayvanlar', Icons.pets_rounded),
+      ('meyveler', 'Meyveler', Icons.eco_rounded),
+      ('uzay', 'Uzay', Icons.public_rounded),
+      ('mitoloji', 'Mitoloji', Icons.auto_awesome_rounded),
     ];
 
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
-          child: Row(
-            children: [
-              _circleBtn('⬅️', () {
-                _audio.playTap();
-                Navigator.of(context).pop();
-              }),
-              const SizedBox(width: 10),
-              const Expanded(
-                child: Text(
-                  '🧠 Hafıza ve Bilgi',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w900,
-                    color: HalpTheme.textDark,
-                  ),
-                ),
-              ),
-              _starPill(),
-              const SizedBox(width: 8),
-              _soundBtn(),
-            ],
-          ),
-        ),
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(14, 6, 14, 24),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth >= 700;
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 960),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Tema Seçici + Başla
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: HalpTheme.borderWarm, width: 2),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+                  child: Row(
                     children: [
-                      const Text(
-                        '📚 Bilgi Temasını Seç:',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w900,
-                          color: HalpTheme.textDark,
+                      HalpIconCircleBtn(
+                        icon: Icons.arrow_back_rounded,
+                        onTap: () {
+                          _audio.playTap();
+                          Navigator.of(context).pop();
+                        },
+                      ),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Text(
+                          'Hafıza ve Bilgi',
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w900,
+                            color: HalpTheme.textDark,
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: themes.map((t) {
-                          final sel = _storage.hafizaTheme == t.$1;
-                          return InkWell(
-                            onTap: () {
-                              _audio.playTap();
-                              _storage.setHafizaTheme(t.$1);
-                            },
-                            borderRadius: BorderRadius.circular(16),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 12, vertical: 10),
-                              decoration: BoxDecoration(
-                                color: sel
-                                    ? HalpTheme.lavender
-                                    : HalpTheme.bgCream,
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(
-                                  color: sel
-                                      ? HalpTheme.lavender
-                                      : HalpTheme.borderWarm,
-                                  width: 2,
-                                ),
+                      HalpStarBadge(stars: _storage.starBalance),
+                      const SizedBox(width: 8),
+                      _soundBtn(),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(14, 6, 14, 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Tema Seçici & Oyna Kartı
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(26),
+                            border: Border.all(
+                                color: HalpTheme.lavender.withValues(alpha: 0.4),
+                                width: 2.5),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x147B61FF),
+                                blurRadius: 14,
+                                offset: Offset(0, 6),
                               ),
-                              child: Text(
-                                t.$2,
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 13,
-                                  color: sel ? Colors.white : HalpTheme.textDark,
-                                ),
-                              ),
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: ElevatedButton.icon(
-                              onPressed: () {
-                                _audio.playTap();
-                                _startLevel(nextNo);
-                              },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: w.accent,
-                                foregroundColor: Colors.white,
-                              ),
-                              icon: const Text('▶️', style: TextStyle(fontSize: 18)),
-                              label: Text('Bölüm $nextNo Oyna'),
-                            ),
+                            ],
                           ),
-                          const SizedBox(width: 8),
-                          SizedBox(
-                            height: 56,
-                            child: OutlinedButton(
-                              onPressed: () =>
-                                  HalpGuideDialog.show(context, 'hafiza'),
-                              style: OutlinedButton.styleFrom(
-                                side: const BorderSide(
-                                    color: Color(0xFFD98A00), width: 2.2),
-                                backgroundColor: const Color(0xFFFFF8E1),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(18),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Bilgi Temasını Seç:',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w900,
+                                  color: HalpTheme.textDark,
                                 ),
                               ),
-                              child: const Text(
-                                '❓ Nasıl?',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w900,
-                                  color: Color(0xFF9C5800),
+                              const SizedBox(height: 10),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: themes.map((t) {
+                                  final sel = _storage.hafizaTheme == t.$1;
+                                  return InkWell(
+                                    onTap: () {
+                                      _audio.playTap();
+                                      _storage.setHafizaTheme(t.$1);
+                                    },
+                                    borderRadius: BorderRadius.circular(16),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 14, vertical: 10),
+                                      decoration: BoxDecoration(
+                                        color: sel
+                                            ? HalpTheme.lavender
+                                            : const Color(0xFFF6F3FF),
+                                        borderRadius: BorderRadius.circular(16),
+                                        border: Border.all(
+                                          color: sel
+                                              ? HalpTheme.lavender
+                                              : const Color(0xFFD8CEFF),
+                                          width: 2,
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            t.$3,
+                                            size: 18,
+                                            color: sel
+                                                ? Colors.white
+                                                : HalpTheme.lavender,
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            t.$2,
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.w900,
+                                              fontSize: 13.5,
+                                              color: sel
+                                                  ? Colors.white
+                                                  : HalpTheme.textDark,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                }).toList(),
+                              ),
+                              const SizedBox(height: 14),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: HalpToyButton(
+                                      label: 'Bölüm $nextNo Oyna',
+                                      icon: Icons.play_arrow_rounded,
+                                      color: w.accent,
+                                      height: 54,
+                                      fontSize: 16,
+                                      onTap: () {
+                                        _audio.playTap();
+                                        _startLevel(nextNo);
+                                      },
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  HalpToyButton(
+                                    label: 'Nasıl?',
+                                    icon: Icons.help_outline_rounded,
+                                    color: HalpTheme.sunnyYellow,
+                                    textColor: const Color(0xFF78350F),
+                                    height: 54,
+                                    onTap: () =>
+                                        HalpGuideDialog.show(context, 'hafiza'),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        // Dünya Sekmeleri
+                        Row(
+                          children: _worlds.asMap().entries.map((entry) {
+                            final idx = entry.key;
+                            final world = entry.value;
+                            final unlocked = _isWorldUnlocked(world);
+                            final sel = world.id == _selectedWorldId;
+                            return Expanded(
+                              child: Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 4),
+                                child: InkWell(
+                                  onTap: () {
+                                    if (!unlocked) {
+                                      final prevDone = _worldCompletedCount(
+                                          _worlds[idx - 1]);
+                                      final left =
+                                          (_worldUnlockTarget - prevDone)
+                                              .clamp(1, 5);
+                                      setState(() {
+                                        _mapWarning =
+                                            '${world.name} için önceki dünyadan $left bölüm daha tamamla!';
+                                      });
+                                      _audio.playGentleNudge();
+                                      _audio.speakClip('kilitli');
+                                      return;
+                                    }
+                                    _audio.playTap();
+                                    setState(() {
+                                      _mapWarning = null;
+                                      _selectedWorldId = world.id;
+                                    });
+                                  },
+                                  borderRadius: BorderRadius.circular(18),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 10, horizontal: 8),
+                                    decoration: BoxDecoration(
+                                      color: sel
+                                          ? world.accent
+                                          : (unlocked
+                                              ? Colors.white
+                                              : Colors.grey.shade200),
+                                      borderRadius: BorderRadius.circular(18),
+                                      border: Border.all(
+                                        color: sel
+                                            ? world.accent
+                                            : HalpTheme.borderWarm,
+                                        width: 2.2,
+                                      ),
+                                    ),
+                                    child: Column(
+                                      children: [
+                                        Text(
+                                          world.shortName,
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w900,
+                                            color: sel
+                                                ? Colors.white
+                                                : HalpTheme.textDark,
+                                          ),
+                                        ),
+                                        Text(
+                                          world.pairBadge,
+                                          style: TextStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: sel
+                                                ? Colors.white
+                                                    .withValues(alpha: 0.9)
+                                                : HalpTheme.textMuted,
+                                          ),
+                                        ),
+                                        Text(
+                                          unlocked
+                                              ? '★ ${_worldStars(world)}/60'
+                                              : '🔒 ${_worldCompletedCount(_worlds[idx - 1])}/$_worldUnlockTarget',
+                                          style: TextStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w900,
+                                            color: sel
+                                                ? const Color(0xFFFFF3C4)
+                                                : HalpTheme.textMuted,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 ),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                        if (_mapWarning != null) ...[
+                          const SizedBox(height: 10),
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFF3C4),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                  color: const Color(0xFFF59E0B), width: 2),
+                            ),
+                            child: Text(
+                              _mapWarning!,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF92400E),
                               ),
                             ),
                           ),
                         ],
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-                // Dünya Sekmeleri
-                Row(
-                  children: _worlds.asMap().entries.map((entry) {
-                    final idx = entry.key;
-                    final world = entry.value;
-                    final unlocked = _isWorldUnlocked(world);
-                    final sel = world.id == _selectedWorldId;
-                    return Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: InkWell(
-                          onTap: () {
-                            if (!unlocked) {
-                              final prevDone =
-                                  _worldCompletedCount(_worlds[idx - 1]);
-                              final left =
-                                  (_worldUnlockTarget - prevDone).clamp(1, 5);
-                              setState(() {
-                                _mapWarning =
-                                    '🔒 ${world.name} için önceki dünyadan $left bölüm daha tamamla!';
-                              });
-                              _audio.playGentleNudge();
-                              _audio.speakClip('kilitli');
-                              return;
-                            }
-                            _audio.playTap();
-                            setState(() {
-                              _mapWarning = null;
-                              _selectedWorldId = world.id;
-                            });
-                          },
-                          borderRadius: BorderRadius.circular(18),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                vertical: 10, horizontal: 6),
-                            decoration: BoxDecoration(
-                              color: sel
-                                  ? world.accent
-                                  : (unlocked
-                                      ? Colors.white
-                                      : Colors.grey.shade200),
-                              borderRadius: BorderRadius.circular(18),
-                              border: Border.all(
-                                color: sel
-                                    ? world.accent
-                                    : HalpTheme.borderWarm,
-                                width: 2.2,
+                        const SizedBox(height: 12),
+                        // 20 Bölüm Izgarası
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: w.bg,
+                            borderRadius: BorderRadius.circular(26),
+                            border: Border.all(color: w.accent, width: 2.8),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${w.name} • ${w.pairBadge}',
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w900,
+                                  color: HalpTheme.textDark,
+                                ),
                               ),
-                            ),
-                            child: Column(
-                              children: [
-                                Text(
-                                  world.shortName,
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w900,
-                                    color: sel
-                                        ? Colors.white
-                                        : HalpTheme.textDark,
-                                  ),
+                              const SizedBox(height: 12),
+                              GridView.builder(
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                itemCount: 20,
+                                gridDelegate:
+                                    SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: isWide ? 5 : 4,
+                                  mainAxisSpacing: 10,
+                                  crossAxisSpacing: 10,
+                                  childAspectRatio: isWide ? 1.25 : 0.95,
                                 ),
-                                Text(
-                                  world.pairBadge,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    color: sel
-                                        ? Colors.white.withValues(alpha: 0.9)
-                                        : HalpTheme.textMuted,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  unlocked
-                                      ? '★ ${_worldStars(world)}/60'
-                                      : '🔒 ${_worldCompletedCount(_worlds[idx - 1])}/$_worldUnlockTarget',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w900,
-                                    color: sel
-                                        ? const Color(0xFFFFF3C4)
-                                        : HalpTheme.textMuted,
-                                  ),
-                                ),
-                              ],
-                            ),
+                                itemBuilder: (context, idx) {
+                                  final no = w.startLevel + idx;
+                                  final lvl = _levels[no - 1];
+                                  final stars = _levelStars(no);
+                                  final unlocked = _isLevelUnlocked(no);
+                                  final isNext = unlocked && no == nextNo;
+                                  return InkWell(
+                                    onTap: unlocked
+                                        ? () {
+                                            _audio.playTap();
+                                            _startLevel(no);
+                                          }
+                                        : () {
+                                            _audio.playGentleNudge();
+                                            _audio.speakClip('kilitli');
+                                          },
+                                    borderRadius: BorderRadius.circular(18),
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        color: isNext
+                                            ? w.accent
+                                            : (unlocked
+                                                ? Colors.white
+                                                : Colors.white
+                                                    .withValues(alpha: 0.55)),
+                                        borderRadius: BorderRadius.circular(18),
+                                        border: Border.all(
+                                          color: isNext
+                                              ? Colors.white
+                                              : (stars > 0
+                                                  ? HalpTheme.sunnyYellow
+                                                  : HalpTheme.borderWarm),
+                                          width: isNext ? 3 : 2,
+                                        ),
+                                      ),
+                                      child: Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          Text(
+                                            '$no',
+                                            style: TextStyle(
+                                              fontSize: 20,
+                                              fontWeight: FontWeight.w900,
+                                              color: isNext
+                                                  ? Colors.white
+                                                  : HalpTheme.textDark,
+                                            ),
+                                          ),
+                                          Text(
+                                            '${lvl.pairs} çift',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w800,
+                                              color: isNext
+                                                  ? Colors.white
+                                                      .withValues(alpha: 0.9)
+                                                  : HalpTheme.textMuted,
+                                            ),
+                                          ),
+                                          if (unlocked)
+                                            Text(
+                                              '★' * stars + '☆' * (3 - stars),
+                                              style: TextStyle(
+                                                fontSize: 13,
+                                                color: isNext
+                                                    ? const Color(0xFFFFF3C4)
+                                                    : HalpTheme.sunnyOrange,
+                                              ),
+                                            )
+                                          else
+                                            Icon(Icons.lock_rounded,
+                                                size: 16,
+                                                color: Colors.grey.shade500),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ],
                           ),
                         ),
-                      ),
-                    );
-                  }).toList(),
-                ),
-                if (_mapWarning != null) ...[
-                  const SizedBox(height: 10),
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFF3C4),
-                      borderRadius: BorderRadius.circular(14),
-                      border:
-                          Border.all(color: const Color(0xFFF59E0B), width: 2),
+                      ],
                     ),
-                    child: Text(
-                      _mapWarning!,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF92400E),
-                      ),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 12),
-                // 20 Bölüm Izgarası
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: w.bg,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: w.accent, width: 2.5),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${w.name} • ${w.pairBadge}',
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w900,
-                          color: HalpTheme.textDark,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      GridView.builder(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: 20,
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 4,
-                          mainAxisSpacing: 10,
-                          crossAxisSpacing: 10,
-                          childAspectRatio: 0.95,
-                        ),
-                        itemBuilder: (context, idx) {
-                          final no = w.startLevel + idx;
-                          final lvl = _levels[no - 1];
-                          final stars = _levelStars(no);
-                          final unlocked = _isLevelUnlocked(no);
-                          final isNext = unlocked && no == nextNo;
-                          return InkWell(
-                            onTap: unlocked
-                                ? () {
-                                    _audio.playTap();
-                                    _startLevel(no);
-                                  }
-                                : () {
-                                    _audio.playGentleNudge();
-                                    _audio.speakClip('kilitli');
-                                  },
-                            borderRadius: BorderRadius.circular(18),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: isNext
-                                    ? w.accent
-                                    : (unlocked
-                                        ? Colors.white
-                                        : Colors.white.withValues(alpha: 0.5)),
-                                borderRadius: BorderRadius.circular(18),
-                                border: Border.all(
-                                  color: isNext
-                                      ? Colors.white
-                                      : (stars > 0
-                                          ? HalpTheme.sunnyYellow
-                                          : HalpTheme.borderWarm),
-                                  width: isNext ? 3 : 2,
-                                ),
-                              ),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    '$no',
-                                    style: TextStyle(
-                                      fontSize: 19,
-                                      fontWeight: FontWeight.w900,
-                                      color: isNext
-                                          ? Colors.white
-                                          : HalpTheme.textDark,
-                                    ),
-                                  ),
-                                  Text(
-                                    '${lvl.pairs} çift',
-                                    style: TextStyle(
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w800,
-                                      color: isNext
-                                          ? Colors.white.withValues(alpha: 0.9)
-                                          : HalpTheme.textMuted,
-                                    ),
-                                  ),
-                                  if (unlocked)
-                                    Text(
-                                      '★' * stars + '☆' * (3 - stars),
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: isNext
-                                            ? const Color(0xFFFFF3C4)
-                                            : HalpTheme.sunnyOrange,
-                                      ),
-                                    )
-                                  else
-                                    const Text('🔒',
-                                        style: TextStyle(fontSize: 13)),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ],
                   ),
                 ),
               ],
             ),
           ),
-        ),
-      ],
+        );
+      },
     );
   }
 
+  /// SIFIR KAYDIRMALI OYUN SAHNESİ — Tüm kartlar her boyutta tek ekrana tam oturur!
   Widget _buildGameView() {
     final starsNow = _liveStars();
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
       child: Column(
         children: [
+          // 1. Kompakt Üst Durum Çubuğu
           Row(
             children: [
-              _circleBtn('🗺️', _returnToMap),
+              HalpIconCircleBtn(
+                icon: Icons.map_rounded,
+                iconColor: HalpTheme.lavender,
+                tooltip: 'Haritaya Dön',
+                onTap: _returnToMap,
+                size: 44,
+              ),
               const SizedBox(width: 8),
               Container(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
                   color: HalpTheme.lavender,
                   borderRadius: BorderRadius.circular(14),
@@ -1022,67 +1084,59 @@ class _HafizaGameScreenState extends State<HafizaGameScreen> {
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w900,
-                    fontSize: 13.5,
+                    fontSize: 14,
                   ),
                 ),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: 8),
               Container(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: HalpTheme.borderWarm, width: 2),
+                  border: Border.all(color: const Color(0xFFD8CEFF), width: 2),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.timer_rounded,
+                        size: 16, color: HalpTheme.lavender),
+                    const SizedBox(width: 4),
+                    Text(
+                      _formatTime(_elapsedSec),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 13.5,
+                        color: HalpTheme.textDark,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFD8CEFF), width: 2),
                 ),
                 child: Text(
-                  '⏱ ${_formatTime(_elapsedSec)}',
+                  '$_matchedPairs / ${_currentLevel.pairs} Çift',
                   style: const TextStyle(
                     fontWeight: FontWeight.w900,
                     fontSize: 13.5,
-                    color: HalpTheme.textDark,
+                    color: HalpTheme.lavender,
                   ),
                 ),
               ),
-              const SizedBox(width: 6),
-              Text(
-                '★' * starsNow + '☆' * (3 - starsNow),
-                style: const TextStyle(
-                  fontSize: 17,
-                  color: HalpTheme.sunnyOrange,
-                ),
-              ),
-              const Spacer(),
-              _soundBtn(),
-            ],
-          ),
-          const SizedBox(height: 8),
-          HalpSpeechBar(
-            title: _speechTitle.isEmpty ? null : _speechTitle,
-            message: _speechText,
-            mood: _halpMood,
-            accentColor: HalpTheme.lavender,
-            onReplayTap: _lastFactClip != null
-                ? () => _audio.speakClip(_lastFactClip!)
-                : null,
-            onGuideTap: () => HalpGuideDialog.show(context, 'hafiza'),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Text(
-                '✨ $_matchedPairs / ${_currentLevel.pairs} Çift',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w900,
-                  fontSize: 14,
-                  color: HalpTheme.textDark,
-                ),
-              ),
               if (_streak >= 2) ...[
-                const SizedBox(width: 8),
+                const SizedBox(width: 6),
                 Container(
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                   decoration: BoxDecoration(
                     color: const Color(0xFFFFEDD5),
                     borderRadius: BorderRadius.circular(12),
@@ -1090,7 +1144,7 @@ class _HafizaGameScreenState extends State<HafizaGameScreen> {
                         Border.all(color: const Color(0xFFF97316), width: 1.5),
                   ),
                   child: Text(
-                    '🔥 ${_streak}x Seri!',
+                    '${_streak}x Seri!',
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w900,
@@ -1100,91 +1154,146 @@ class _HafizaGameScreenState extends State<HafizaGameScreen> {
                 ),
               ],
               const Spacer(),
-              if (_inPreview)
-                const Text(
-                  '👀 Yerleri aklında tut!',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w900,
-                    color: HalpTheme.lavender,
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: List.generate(
+                  3,
+                  (i) => Icon(
+                    i < starsNow
+                        ? Icons.star_rounded
+                        : Icons.star_outline_rounded,
+                    color: HalpTheme.sunnyOrange,
+                    size: 24,
                   ),
                 ),
+              ),
+              const SizedBox(width: 8),
+              _soundBtn(),
             ],
           ),
           const SizedBox(height: 8),
-          // Kart Izgarası
+
+          // 2. Kompakt Halp Balonu
+          HalpSpeechBar(
+            title: _speechTitle.isEmpty
+                ? (_inPreview ? 'Göz Atışı — Kartları Aklında Tut!' : null)
+                : _speechTitle,
+            message: _speechText,
+            mood: _halpMood,
+            accentColor: HalpTheme.lavender,
+            onReplayTap: _lastFactClip != null
+                ? () => _audio.speakClip(_lastFactClip!)
+                : null,
+            onGuideTap: () => HalpGuideDialog.show(context, 'hafiza'),
+          ),
+          const SizedBox(height: 10),
+
+          // 3. SIFIR KAYDIRMALI DİNAMİK KART TAHTASI (Ekrana %100 sığar!)
           Expanded(
-            child: Center(
-              child: GridView.builder(
-                shrinkWrap: true,
-                itemCount: _cards.length,
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: _currentLevel.columns,
-                  mainAxisSpacing: 8,
-                  crossAxisSpacing: 8,
-                  childAspectRatio: _currentLevel.pairs <= 4 ? 0.88 : 0.82,
-                ),
-                itemBuilder: (context, idx) => _buildMemoryCard(idx),
-              ),
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final total = _cards.length;
+                if (total == 0) return const SizedBox.shrink();
+
+                final (cols, rows) =
+                    _gridDims(total, box.maxWidth, box.maxHeight);
+                final gap = total >= 16 ? 8.0 : 12.0;
+                final maxCellW = (box.maxWidth - gap * (cols - 1)) / cols;
+                final maxCellH = (box.maxHeight - gap * (rows - 1)) / rows;
+
+                // Kart oranını hoş ve dengeli tut (ne aşırı ince ne aşırı yassı)
+                double cardH = min(maxCellH, maxCellW / 0.72);
+                double cardW = min(maxCellW, cardH * 0.94);
+                cardH = min(cardH, maxCellH);
+
+                return Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: List.generate(rows, (r) {
+                      return Padding(
+                        padding:
+                            EdgeInsets.only(bottom: r < rows - 1 ? gap : 0),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: List.generate(cols, (c) {
+                            final idx = r * cols + c;
+                            if (idx >= total) {
+                              return SizedBox(width: cardW, height: cardH);
+                            }
+                            return Padding(
+                              padding: EdgeInsets.only(
+                                  right: c < cols - 1 ? gap : 0),
+                              child: SizedBox(
+                                width: cardW,
+                                height: cardH,
+                                child: _buildMemoryCard(idx, cardW, cardH),
+                              ),
+                            );
+                          }),
+                        ),
+                      );
+                    }),
+                  ),
+                );
+              },
             ),
           ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: ElevatedButton.icon(
-                  onPressed: _useHint,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: HalpTheme.sunnyYellow,
-                    foregroundColor: HalpTheme.textDark,
+          const SizedBox(height: 10),
+
+          // 4. Alt Aksiyon Çubuğu
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 680),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: HalpToyButton(
+                      label: 'Halp’e Sor (İpucu)',
+                      icon: Icons.lightbulb_rounded,
+                      color: HalpTheme.sunnyYellow,
+                      textColor: const Color(0xFF78350F),
+                      height: 48,
+                      onTap: _useHint,
+                    ),
                   ),
-                  icon: const Text('💡', style: TextStyle(fontSize: 18)),
-                  label: const Text('Halp’e Sor'),
-                ),
+                  const SizedBox(width: 10),
+                  HalpToyButton(
+                    label: 'Göz At',
+                    icon: Icons.visibility_rounded,
+                    color: HalpTheme.lavender,
+                    height: 48,
+                    onTap: _peekUsed ? null : _quickPeek,
+                  ),
+                  const SizedBox(width: 10),
+                  HalpIconCircleBtn(
+                    icon: Icons.refresh_rounded,
+                    iconColor: HalpTheme.textDark,
+                    tooltip: 'Bölümü Yenile',
+                    size: 48,
+                    onTap: () {
+                      _audio.playTap();
+                      _startLevel(_currentLevel.no);
+                    },
+                  ),
+                ],
               ),
-              const SizedBox(width: 8),
-              SizedBox(
-                height: 56,
-                child: OutlinedButton(
-                  onPressed: _peekUsed ? null : _quickPeek,
-                  style: OutlinedButton.styleFrom(
-                    side: BorderSide(
-                      color:
-                          _peekUsed ? Colors.grey.shade300 : HalpTheme.lavender,
-                      width: 2.2,
-                    ),
-                    backgroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                  ),
-                  child: const Text(
-                    '👀 Göz At',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w900,
-                      color: HalpTheme.textDark,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              _circleBtn('🔄', () {
-                _audio.playTap();
-                _startLevel(_currentLevel.no);
-              }),
-            ],
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildMemoryCard(int idx) {
+  Widget _buildMemoryCard(int idx, double cardW, double cardH) {
     final card = _cards[idx];
+    final showLabel = cardH >= 88;
+    final labelSize = (cardH * 0.115).clamp(10.5, 15.0);
+    final starSize = (min(cardW, cardH) * 0.44).clamp(24.0, 56.0);
+
     return GestureDetector(
       onTap: () => _onCardTap(idx),
       child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 260),
+        duration: const Duration(milliseconds: 240),
         transitionBuilder: (child, anim) {
           final rotate = Tween(begin: pi / 2, end: 0.0).animate(anim);
           return AnimatedBuilder(
@@ -1200,49 +1309,74 @@ class _HafizaGameScreenState extends State<HafizaGameScreen> {
         child: card.isOpen || card.isMatched
             ? Container(
                 key: ValueKey('open_$idx'),
-                padding: const EdgeInsets.all(6),
+                padding: EdgeInsets.all(cardH >= 110 ? 8 : 5),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(20),
                   border: Border.all(
                     color: card.isHinted
                         ? HalpTheme.sunnyOrange
                         : (card.isMatched
                             ? HalpTheme.leafGreen
                             : HalpTheme.lavender),
-                    width: card.isHinted ? 3.5 : 2.8,
+                    width: card.isHinted ? 3.8 : 3,
                   ),
-                  boxShadow: const [
+                  boxShadow: [
                     BoxShadow(
-                      color: Color(0x18000000),
-                      blurRadius: 6,
-                      offset: Offset(0, 3),
+                      color: (card.isMatched
+                              ? HalpTheme.leafGreen
+                              : HalpTheme.lavender)
+                          .withValues(alpha: 0.22),
+                      blurRadius: 8,
+                      offset: const Offset(0, 4),
                     ),
                   ],
                 ),
-                child: Column(
+                child: Stack(
                   children: [
-                    Expanded(
-                      child: card.data.svg.isNotEmpty
-                          ? SvgPicture.string(
-                              card.data.svg,
-                              fit: BoxFit.contain,
-                            )
-                          : const Center(
-                              child: Text('⭐', style: TextStyle(fontSize: 32)),
+                    Column(
+                      children: [
+                        Expanded(
+                          child: card.data.svg.isNotEmpty
+                              ? SvgPicture.string(
+                                  card.data.svg,
+                                  fit: BoxFit.contain,
+                                )
+                              : const Center(
+                                  child: Icon(Icons.star_rounded,
+                                      color: HalpTheme.sunnyYellow, size: 40),
+                                ),
+                        ),
+                        if (showLabel) ...[
+                          const SizedBox(height: 3),
+                          Text(
+                            card.data.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: labelSize,
+                              fontWeight: FontWeight.w900,
+                              color: HalpTheme.textDark,
                             ),
+                          ),
+                        ],
+                      ],
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      card.data.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w900,
-                        color: HalpTheme.textDark,
+                    if (card.isMatched)
+                      Positioned(
+                        top: 0,
+                        right: 0,
+                        child: Container(
+                          width: 22,
+                          height: 22,
+                          decoration: const BoxDecoration(
+                            color: HalpTheme.leafGreen,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.check_rounded,
+                              color: Colors.white, size: 15),
+                        ),
                       ),
-                    ),
                   ],
                 ),
               )
@@ -1252,34 +1386,32 @@ class _HafizaGameScreenState extends State<HafizaGameScreen> {
                   gradient: const LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [Color(0xFF7B61FF), Color(0xFF5B3FD9)],
+                    colors: [Color(0xFF8B72FF), Color(0xFF5D3FD3)],
                   ),
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(20),
                   border: Border.all(color: Colors.white, width: 3),
                   boxShadow: const [
                     BoxShadow(
-                      color: Color(0x285B3FD9),
-                      blurRadius: 6,
-                      offset: Offset(0, 3),
+                      color: Color(0x334C2BBF),
+                      offset: Offset(0, 4),
+                      blurRadius: 8,
                     ),
                   ],
                 ),
-                child: Center(
-                  child: Container(
-                    margin: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.35),
-                        width: 1.5,
-                      ),
+                child: Container(
+                  margin: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.35),
+                      width: 1.8,
                     ),
-                    child: const Center(
-                      child: Icon(
-                        Icons.star_rounded,
-                        color: Color(0xFFFFD95E),
-                        size: 36,
-                      ),
+                  ),
+                  child: Center(
+                    child: Icon(
+                      Icons.star_rounded,
+                      color: const Color(0xFFFFDE6A),
+                      size: starSize,
                     ),
                   ),
                 ),
@@ -1288,52 +1420,18 @@ class _HafizaGameScreenState extends State<HafizaGameScreen> {
     );
   }
 
-  Widget _circleBtn(String emoji, VoidCallback onTap) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        width: 50,
-        height: 50,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: HalpTheme.borderWarm, width: 2),
-        ),
-        child: Text(emoji, style: const TextStyle(fontSize: 21)),
-      ),
-    );
-  }
-
-  Widget _starPill() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFF3C4),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFF4C45D), width: 2),
-      ),
-      child: Text(
-        '★ ${_storage.starBalance}',
-        style: const TextStyle(
-          fontWeight: FontWeight.w900,
-          color: Color(0xFF8A4B00),
-          fontSize: 15,
-        ),
-      ),
-    );
-  }
-
   Widget _soundBtn() {
     return ValueListenableBuilder<bool>(
       valueListenable: _audio.soundEnabled,
-      builder: (context, enabled, _) {
-        return _circleBtn(enabled ? '🔊' : '🔇', () {
+      builder: (context, enabled, _) => HalpIconCircleBtn(
+        icon: enabled ? Icons.volume_up_rounded : Icons.volume_off_rounded,
+        iconColor: enabled ? HalpTheme.mintGreen : Colors.redAccent,
+        size: 44,
+        onTap: () {
           final next = _audio.toggleEnabled();
           _storage.setSoundEnabled(next);
-        });
-      },
+        },
+      ),
     );
   }
 }

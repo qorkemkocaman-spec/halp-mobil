@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/audio_service.dart';
 import '../../services/storage_service.dart';
 import '../../theme/halp_theme.dart';
+import '../../widgets/halp_game_ui.dart';
 import '../../widgets/halp_guide_dialog.dart';
 import '../../widgets/halp_mascot.dart';
 import '../../widgets/halp_speech_bar.dart';
@@ -47,8 +48,8 @@ class _DinoInfo {
 }
 
 class _BoneSpot {
-  final double x; // 0..640
-  final double y; // 0..400
+  final double x;
+  final double y;
   final double angle;
   bool found = false;
   int digHits = 0;
@@ -80,7 +81,7 @@ class _DustParticle {
   });
 }
 
-/// 1. Oyun — 60 Bölümlü Dinozor Kazı & Fosil Müzesi (Native Flutter Canvas)
+/// 1. Oyun — 60 Bölümlü Dinozor Kazı & Fosil Müzesi (Geniş Tam Ekran Native Canvas)
 class DinozorGameScreen extends StatefulWidget {
   const DinozorGameScreen({super.key});
 
@@ -97,7 +98,7 @@ class _DinozorGameScreenState extends State<DinozorGameScreen> {
   static const List<_DinoWorld> _worlds = [
     _DinoWorld(
       id: 'kanyon',
-      label: '🏜️ Kızıl Kanyon',
+      label: 'Kızıl Kanyon',
       subtitle: 'Bölüm 1–20 • Kumların altındaki dev dinozor kemiklerini kaz!',
       startLevel: 1,
       endLevel: 20,
@@ -108,7 +109,7 @@ class _DinozorGameScreenState extends State<DinozorGameScreen> {
     ),
     _DinoWorld(
       id: 'orman',
-      label: '🌿 Dev Orman',
+      label: 'Dev Orman',
       subtitle: 'Bölüm 21–40 • Yosunlu kayaların altındaki fosilleri keşfet!',
       startLevel: 21,
       endLevel: 40,
@@ -119,7 +120,7 @@ class _DinozorGameScreenState extends State<DinozorGameScreen> {
     ),
     _DinoWorld(
       id: 'volkan',
-      label: '🌋 Volkan & Buzul',
+      label: 'Volkan & Buzul',
       subtitle: 'Bölüm 41–60 • Uçan dinozorlar ve buzul çağı devlerini bul!',
       startLevel: 41,
       endLevel: 60,
@@ -248,7 +249,7 @@ class _DinozorGameScreenState extends State<DinozorGameScreen> {
       _hintCount = 0;
       _completed = false;
       _halpMood = HalpMood.mutlu;
-      _speechText = '${dino.icon} ${dino.name} fosilini arıyoruz! Parmağınla kumu kaz!';
+      _speechText = '${dino.name} fosilini arıyoruz! Parmağınla veya fareyle kumu kaz!';
     });
 
     if (!_guideShownOnce) {
@@ -272,10 +273,7 @@ class _DinozorGameScreenState extends State<DinozorGameScreen> {
   void _digAt(Offset pt, {double radius = 38}) {
     if (_completed) return;
     _holes.add(_DigHole(pt, radius));
-    if (_holes.length > 700) {
-      // Bellek şişmesini önlemek için çok eski küçük örtüşen noktaları koruyarak sınırla
-      _holes.removeAt(0);
-    }
+    if (_holes.length > 700) _holes.removeAt(0);
 
     for (int i = 0; i < 3; i++) {
       _dust.add(_DustParticle(
@@ -375,9 +373,9 @@ class _DinozorGameScreenState extends State<DinozorGameScreen> {
       heroEmoji: _currentDino.icon,
       title: '${_currentDino.name} Fosili Tamamlandı!',
       subtitle: diff > 0
-          ? '🦴 Tüm kemikler bulundu • $starsEarned Yıldız (+$diff ortak yıldız)!'
-          : '🦴 Tüm kemikler bulundu • $starsEarned Yıldız Kazandın!',
-      infoTitle: '${_currentDino.icon} ${_currentDino.name} Hakkında',
+          ? 'Tüm kemikler bulundu • $starsEarned Yıldız (+$diff ortak yıldız)!'
+          : 'Tüm kemikler bulundu • $starsEarned Yıldız Kazandın!',
+      infoTitle: '${_currentDino.name} Hakkında',
       infoText: _currentDino.fact,
       infoAudioClip: _currentDino.audioClip,
       showNextButton: _currentLevel < _totalLevels,
@@ -400,9 +398,12 @@ class _DinozorGameScreenState extends State<DinozorGameScreen> {
       listenable: _storage,
       builder: (context, _) {
         return Scaffold(
-          backgroundColor: HalpTheme.bgCream,
-          body: SafeArea(
-            child: _inGame ? _buildGameView() : _buildMapView(),
+          body: HalpBackdrop(
+            topColor: const Color(0xFFFFEFC8),
+            bottomColor: const Color(0xFFFFFBF2),
+            child: SafeArea(
+              child: _inGame ? _buildGameView() : _buildMapView(),
+            ),
           ),
         );
       },
@@ -416,359 +417,363 @@ class _DinozorGameScreenState extends State<DinozorGameScreen> {
     );
     final nextLvl = _nextPlayableLevel(selectedWorld);
 
-    return Column(
-      children: [
-        // Üst Çubuk
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
-          child: Row(
-            children: [
-              _circleBtn('⬅️', () {
-                _audio.playTap();
-                Navigator.of(context).pop();
-              }),
-              const SizedBox(width: 10),
-              const Expanded(
-                child: Text(
-                  '🦕 Dinozor Kazı',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w900,
-                    color: HalpTheme.textDark,
-                  ),
-                ),
-              ),
-              _starPill(),
-              const SizedBox(width: 8),
-              _soundBtn(),
-            ],
-          ),
-        ),
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(14, 6, 14, 24),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth >= 700;
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 960),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Kurulum / Nasıl Oynanır Kartı
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: HalpTheme.borderWarm, width: 2),
-                  ),
-                  child: Column(
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+                  child: Row(
                     children: [
-                      Row(
-                        children: [
-                          const HalpMascotWidget(size: 56, faceOnly: true),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Hoş geldin, ${_storage.displayName}!',
-                                  style: const TextStyle(
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w900,
-                                    color: HalpTheme.textDark,
-                                  ),
-                                ),
-                                const Text(
-                                  'Kumu kaz, fosil kemiklerini bul ve 12 dinozoru tanı!',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                    color: HalpTheme.textMuted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: ElevatedButton.icon(
-                              onPressed: () {
-                                _audio.playTap();
-                                _startLevel(nextLvl);
-                              },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: selectedWorld.accent,
-                                foregroundColor: Colors.white,
-                              ),
-                              icon: const Text('⛏️', style: TextStyle(fontSize: 20)),
-                              label: Text('Bölüm $nextLvl Kaz!'),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          SizedBox(
-                            height: 56,
-                            child: OutlinedButton(
-                              onPressed: () =>
-                                  HalpGuideDialog.show(context, 'dinozor'),
-                              style: OutlinedButton.styleFrom(
-                                side: const BorderSide(
-                                    color: Color(0xFFD98A00), width: 2.2),
-                                backgroundColor: const Color(0xFFFFF8E1),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(18),
-                                ),
-                              ),
-                              child: const Text(
-                                '❓ Nasıl?',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w900,
-                                  color: Color(0xFF9C5800),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-                // Dünya Seçici
-                Row(
-                  children: _worlds.asMap().entries.map((entry) {
-                    final idx = entry.key;
-                    final w = entry.value;
-                    final unlocked = _isWorldUnlocked(w);
-                    final selected = w.id == _selectedWorldId;
-                    return Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: InkWell(
-                          onTap: () {
-                            if (!unlocked) {
-                              final prevDone =
-                                  _worldCompletedCount(_worlds[idx - 1]);
-                              final left =
-                                  (_worldUnlockTarget - prevDone).clamp(1, 5);
-                              setState(() {
-                                _mapWarning =
-                                    '🔒 ${w.label} için önceki bölgeden $left kazı daha tamamla!';
-                              });
-                              _audio.playGentleNudge();
-                              _audio.speakClip('kilitli');
-                              return;
-                            }
-                            _audio.playTap();
-                            setState(() {
-                              _mapWarning = null;
-                              _selectedWorldId = w.id;
-                            });
-                          },
-                          borderRadius: BorderRadius.circular(18),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                vertical: 10, horizontal: 6),
-                            decoration: BoxDecoration(
-                              color: selected
-                                  ? w.accent
-                                  : (unlocked
-                                      ? Colors.white
-                                      : Colors.grey.shade200),
-                              borderRadius: BorderRadius.circular(18),
-                              border: Border.all(
-                                color: selected
-                                    ? w.accent
-                                    : HalpTheme.borderWarm,
-                                width: 2.2,
-                              ),
-                            ),
-                            child: Column(
-                              children: [
-                                Text(
-                                  w.label,
-                                  textAlign: TextAlign.center,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w900,
-                                    color: selected
-                                        ? Colors.white
-                                        : HalpTheme.textDark,
-                                  ),
-                                ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  unlocked
-                                      ? '★ ${_worldStarCount(w)}/60'
-                                      : '🔒 ${_worldCompletedCount(_worlds[idx - 1])}/$_worldUnlockTarget',
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: selected
-                                        ? Colors.white.withValues(alpha: 0.95)
-                                        : HalpTheme.textMuted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                ),
-                if (_mapWarning != null) ...[
-                  const SizedBox(height: 10),
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFF3C4),
-                      borderRadius: BorderRadius.circular(14),
-                      border:
-                          Border.all(color: const Color(0xFFF59E0B), width: 2),
-                    ),
-                    child: Text(
-                      _mapWarning!,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF92400E),
-                      ),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 12),
-                // Bölüm Izgarası (20 Bölüm)
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: selectedWorld.groundBg,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: selectedWorld.accent, width: 2.5),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              selectedWorld.label,
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w900,
-                                color: HalpTheme.textDark,
-                              ),
-                            ),
-                          ),
-                          Text(
-                            '★ ${_worldStarCount(selectedWorld)} / 60',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w900,
-                              color: selectedWorld.accent,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        selectedWorld.subtitle,
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                          color: HalpTheme.textMuted,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      GridView.builder(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: 20,
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 4,
-                          mainAxisSpacing: 10,
-                          crossAxisSpacing: 10,
-                          childAspectRatio: 1.0,
-                        ),
-                        itemBuilder: (context, idx) {
-                          final lvl = selectedWorld.startLevel + idx;
-                          final stars = _levelStars(lvl);
-                          final unlocked = _isLevelUnlocked(lvl);
-                          final isNext = unlocked && lvl == nextLvl;
-                          return InkWell(
-                            onTap: unlocked
-                                ? () {
-                                    _audio.playTap();
-                                    _startLevel(lvl);
-                                  }
-                                : () {
-                                    _audio.playGentleNudge();
-                                    _audio.speakClip('kilitli');
-                                  },
-                            borderRadius: BorderRadius.circular(18),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: isNext
-                                    ? selectedWorld.accent
-                                    : (unlocked
-                                        ? Colors.white
-                                        : Colors.white.withValues(alpha: 0.5)),
-                                borderRadius: BorderRadius.circular(18),
-                                border: Border.all(
-                                  color: isNext
-                                      ? Colors.white
-                                      : (stars > 0
-                                          ? HalpTheme.sunnyYellow
-                                          : HalpTheme.borderWarm),
-                                  width: isNext ? 3 : 2,
-                                ),
-                              ),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    '$lvl',
-                                    style: TextStyle(
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.w900,
-                                      color: isNext
-                                          ? Colors.white
-                                          : HalpTheme.textDark,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  if (unlocked)
-                                    Text(
-                                      '★' * stars + '☆' * (3 - stars),
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        color: isNext
-                                            ? const Color(0xFFFFF3C4)
-                                            : HalpTheme.sunnyOrange,
-                                      ),
-                                    )
-                                  else
-                                    const Text('🔒',
-                                        style: TextStyle(fontSize: 14)),
-                                ],
-                              ),
-                            ),
-                          );
+                      HalpIconCircleBtn(
+                        icon: Icons.arrow_back_rounded,
+                        onTap: () {
+                          _audio.playTap();
+                          Navigator.of(context).pop();
                         },
                       ),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Text(
+                          'Dinozor Kazı',
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w900,
+                            color: HalpTheme.textDark,
+                          ),
+                        ),
+                      ),
+                      HalpStarBadge(stars: _storage.starBalance),
+                      const SizedBox(width: 8),
+                      _soundBtn(),
                     ],
+                  ),
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(14, 6, 14, 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(26),
+                            border: Border.all(
+                                color: selectedWorld.accent.withValues(alpha: 0.45),
+                                width: 2.5),
+                          ),
+                          child: Column(
+                            children: [
+                              Row(
+                                children: [
+                                  const HalpMascotWidget(
+                                      size: 58, faceOnly: true),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Hoş geldin, ${_storage.displayName}!',
+                                          style: const TextStyle(
+                                            fontSize: 18,
+                                            fontWeight: FontWeight.w900,
+                                            color: HalpTheme.textDark,
+                                          ),
+                                        ),
+                                        const Text(
+                                          'Kumu kaz, fosil kemiklerini bul ve 12 dinozoru Halp’in sesiyle tanı!',
+                                          style: TextStyle(
+                                            fontSize: 13.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: HalpTheme.textMuted,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 14),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: HalpToyButton(
+                                      label: 'Bölüm $nextLvl Kaz!',
+                                      icon: Icons.construction_rounded,
+                                      color: selectedWorld.accent,
+                                      height: 54,
+                                      fontSize: 16,
+                                      onTap: () {
+                                        _audio.playTap();
+                                        _startLevel(nextLvl);
+                                      },
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  HalpToyButton(
+                                    label: 'Nasıl?',
+                                    icon: Icons.help_outline_rounded,
+                                    color: HalpTheme.sunnyYellow,
+                                    textColor: const Color(0xFF78350F),
+                                    height: 54,
+                                    onTap: () => HalpGuideDialog.show(
+                                        context, 'dinozor'),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: _worlds.asMap().entries.map((entry) {
+                            final idx = entry.key;
+                            final w = entry.value;
+                            final unlocked = _isWorldUnlocked(w);
+                            final selected = w.id == _selectedWorldId;
+                            return Expanded(
+                              child: Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 4),
+                                child: InkWell(
+                                  onTap: () {
+                                    if (!unlocked) {
+                                      final prevDone = _worldCompletedCount(
+                                          _worlds[idx - 1]);
+                                      final left =
+                                          (_worldUnlockTarget - prevDone)
+                                              .clamp(1, 5);
+                                      setState(() {
+                                        _mapWarning =
+                                            '${w.label} için önceki bölgeden $left kazı daha tamamla!';
+                                      });
+                                      _audio.playGentleNudge();
+                                      _audio.speakClip('kilitli');
+                                      return;
+                                    }
+                                    _audio.playTap();
+                                    setState(() {
+                                      _mapWarning = null;
+                                      _selectedWorldId = w.id;
+                                    });
+                                  },
+                                  borderRadius: BorderRadius.circular(18),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 10, horizontal: 8),
+                                    decoration: BoxDecoration(
+                                      color: selected
+                                          ? w.accent
+                                          : (unlocked
+                                              ? Colors.white
+                                              : Colors.grey.shade200),
+                                      borderRadius: BorderRadius.circular(18),
+                                      border: Border.all(
+                                        color: selected
+                                            ? w.accent
+                                            : HalpTheme.borderWarm,
+                                        width: 2.2,
+                                      ),
+                                    ),
+                                    child: Column(
+                                      children: [
+                                        Text(
+                                          w.label,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 13.5,
+                                            fontWeight: FontWeight.w900,
+                                            color: selected
+                                                ? Colors.white
+                                                : HalpTheme.textDark,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          unlocked
+                                              ? '★ ${_worldStarCount(w)}/60'
+                                              : '🔒 ${_worldCompletedCount(_worlds[idx - 1])}/$_worldUnlockTarget',
+                                          style: TextStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w800,
+                                            color: selected
+                                                ? const Color(0xFFFFF3C4)
+                                                : HalpTheme.textMuted,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                        if (_mapWarning != null) ...[
+                          const SizedBox(height: 10),
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFF3C4),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                  color: const Color(0xFFF59E0B), width: 2),
+                            ),
+                            child: Text(
+                              _mapWarning!,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF92400E),
+                              ),
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: selectedWorld.groundBg,
+                            borderRadius: BorderRadius.circular(26),
+                            border: Border.all(
+                                color: selectedWorld.accent, width: 2.8),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      selectedWorld.label,
+                                      style: const TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w900,
+                                        color: HalpTheme.textDark,
+                                      ),
+                                    ),
+                                  ),
+                                  Text(
+                                    '★ ${_worldStarCount(selectedWorld)} / 60',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w900,
+                                      color: selectedWorld.accent,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                selectedWorld.subtitle,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: HalpTheme.textMuted,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              GridView.builder(
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                itemCount: 20,
+                                gridDelegate:
+                                    SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: isWide ? 5 : 4,
+                                  mainAxisSpacing: 10,
+                                  crossAxisSpacing: 10,
+                                  childAspectRatio: isWide ? 1.25 : 1.0,
+                                ),
+                                itemBuilder: (context, idx) {
+                                  final lvl = selectedWorld.startLevel + idx;
+                                  final stars = _levelStars(lvl);
+                                  final unlocked = _isLevelUnlocked(lvl);
+                                  final isNext = unlocked && lvl == nextLvl;
+                                  return InkWell(
+                                    onTap: unlocked
+                                        ? () {
+                                            _audio.playTap();
+                                            _startLevel(lvl);
+                                          }
+                                        : () {
+                                            _audio.playGentleNudge();
+                                            _audio.speakClip('kilitli');
+                                          },
+                                    borderRadius: BorderRadius.circular(18),
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        color: isNext
+                                            ? selectedWorld.accent
+                                            : (unlocked
+                                                ? Colors.white
+                                                : Colors.white
+                                                    .withValues(alpha: 0.55)),
+                                        borderRadius: BorderRadius.circular(18),
+                                        border: Border.all(
+                                          color: isNext
+                                              ? Colors.white
+                                              : (stars > 0
+                                                  ? HalpTheme.sunnyYellow
+                                                  : HalpTheme.borderWarm),
+                                          width: isNext ? 3 : 2,
+                                        ),
+                                      ),
+                                      child: Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          Text(
+                                            '$lvl',
+                                            style: TextStyle(
+                                              fontSize: 20,
+                                              fontWeight: FontWeight.w900,
+                                              color: isNext
+                                                  ? Colors.white
+                                                  : HalpTheme.textDark,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          if (unlocked)
+                                            Text(
+                                              '★' * stars + '☆' * (3 - stars),
+                                              style: TextStyle(
+                                                fontSize: 13,
+                                                color: isNext
+                                                    ? const Color(0xFFFFF3C4)
+                                                    : HalpTheme.sunnyOrange,
+                                              ),
+                                            )
+                                          else
+                                            Icon(Icons.lock_rounded,
+                                                size: 16,
+                                                color: Colors.grey.shade500),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
             ),
           ),
-        ),
-      ],
+        );
+      },
     );
   }
 
@@ -777,23 +782,28 @@ class _DinozorGameScreenState extends State<DinozorGameScreen> {
     final foundCount = _bones.where((b) => b.found).length;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
       child: Column(
         children: [
-          // Üst Oyun Çubuğu
           Row(
             children: [
-              _circleBtn('🗺️', _returnToMap),
+              HalpIconCircleBtn(
+                icon: Icons.map_rounded,
+                iconColor: world.accent,
+                tooltip: 'Haritaya Dön',
+                size: 44,
+                onTap: _returnToMap,
+              ),
               const SizedBox(width: 8),
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
                   color: world.accent,
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(14),
                 ),
                 child: Text(
-                  'Bölüm $_currentLevel',
+                  'Bölüm $_currentLevel • ${_currentDino.name}',
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w900,
@@ -807,15 +817,15 @@ class _DinozorGameScreenState extends State<DinozorGameScreen> {
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: HalpTheme.borderWarm, width: 2),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: world.accent, width: 2),
                 ),
                 child: Text(
-                  '🦴 $foundCount / ${_bones.length}',
-                  style: const TextStyle(
+                  '🦴 $foundCount / ${_bones.length} Kemik',
+                  style: TextStyle(
                     fontWeight: FontWeight.w900,
-                    fontSize: 14,
-                    color: HalpTheme.textDark,
+                    fontSize: 13.5,
+                    color: world.accent,
                   ),
                 ),
               ),
@@ -823,139 +833,99 @@ class _DinozorGameScreenState extends State<DinozorGameScreen> {
               _soundBtn(),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           HalpSpeechBar(
             message: _speechText,
             mood: _halpMood,
             accentColor: world.accent,
             onGuideTap: () => HalpGuideDialog.show(context, 'dinozor'),
           ),
-          const SizedBox(height: 12),
-          // Kazı Tuvali
+          const SizedBox(height: 10),
+          // Geniş Tam Ekran Kazı Sahası
           Expanded(
-            child: Center(
-              child: AspectRatio(
-                aspectRatio: _cw / _ch,
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final size = Size(constraints.maxWidth, constraints.maxHeight);
-                    return Container(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(26),
-                        border: Border.all(color: world.accent, width: 4),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color(0x28000000),
-                            blurRadius: 16,
-                            offset: Offset(0, 8),
-                          ),
-                        ],
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(22),
-                        child: GestureDetector(
-                          onPanDown: (d) =>
-                              _handlePointer(d.localPosition, size, true),
-                          onPanUpdate: (d) =>
-                              _handlePointer(d.localPosition, size, false),
-                          onPanEnd: (_) => _lastDigPoint = null,
-                          child: CustomPaint(
-                            size: size,
-                            painter: _DinoDigPainter(
-                              world: world,
-                              bones: _bones,
-                              holes: _holes,
-                              dust: _dust,
-                            ),
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final aspect = _cw / _ch;
+                double w = box.maxWidth;
+                double h = w / aspect;
+                if (h > box.maxHeight) {
+                  h = box.maxHeight;
+                  w = h * aspect;
+                }
+                final size = Size(w, h);
+                return Center(
+                  child: Container(
+                    width: w,
+                    height: h,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(28),
+                      border: Border.all(
+                          color: const Color(0xFF78350F), width: 6),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x3378350F),
+                          blurRadius: 18,
+                          offset: Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(22),
+                      child: GestureDetector(
+                        onPanDown: (d) =>
+                            _handlePointer(d.localPosition, size, true),
+                        onPanUpdate: (d) =>
+                            _handlePointer(d.localPosition, size, false),
+                        onPanEnd: (_) => _lastDigPoint = null,
+                        child: CustomPaint(
+                          size: size,
+                          painter: _DinoDigPainter(
+                            world: world,
+                            bones: _bones,
+                            holes: _holes,
+                            dust: _dust,
                           ),
                         ),
                       ),
-                    );
-                  },
-                ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 10),
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: HalpToyButton(
+                      label: 'Halp Fırça İpucu',
+                      icon: Icons.brush_rounded,
+                      color: HalpTheme.sunnyYellow,
+                      textColor: const Color(0xFF78350F),
+                      height: 48,
+                      onTap: _useHint,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  HalpToyButton(
+                    label: 'Yenile',
+                    icon: Icons.refresh_rounded,
+                    color: Colors.white,
+                    textColor: HalpTheme.textDark,
+                    height: 48,
+                    onTap: () {
+                      _audio.playTap();
+                      _startLevel(_currentLevel);
+                    },
+                  ),
+                ],
               ),
             ),
           ),
-          const SizedBox(height: 12),
-          // Alt Aksiyon Tuşları
-          Row(
-            children: [
-              Expanded(
-                child: ElevatedButton.icon(
-                  onPressed: _useHint,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: HalpTheme.sunnyYellow,
-                    foregroundColor: HalpTheme.textDark,
-                  ),
-                  icon: const Text('🖌️', style: TextStyle(fontSize: 20)),
-                  label: const Text('Halp Fırça İpucu'),
-                ),
-              ),
-              const SizedBox(width: 10),
-              SizedBox(
-                height: 56,
-                child: OutlinedButton.icon(
-                  onPressed: () {
-                    _audio.playTap();
-                    _startLevel(_currentLevel);
-                  },
-                  style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: HalpTheme.borderWarm, width: 2.2),
-                    backgroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                  ),
-                  icon: const Text('🔄', style: TextStyle(fontSize: 18)),
-                  label: const Text(
-                    'Yenile',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w900,
-                      color: HalpTheme.textDark,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
         ],
-      ),
-    );
-  }
-
-  Widget _circleBtn(String emoji, VoidCallback onTap) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        width: 52,
-        height: 52,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: HalpTheme.borderWarm, width: 2),
-        ),
-        child: Text(emoji, style: const TextStyle(fontSize: 22)),
-      ),
-    );
-  }
-
-  Widget _starPill() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFF3C4),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFF4C45D), width: 2),
-      ),
-      child: Text(
-        '★ ${_storage.starBalance}',
-        style: const TextStyle(
-          fontWeight: FontWeight.w900,
-          color: Color(0xFF8A4B00),
-          fontSize: 15,
-        ),
       ),
     );
   }
@@ -963,12 +933,15 @@ class _DinozorGameScreenState extends State<DinozorGameScreen> {
   Widget _soundBtn() {
     return ValueListenableBuilder<bool>(
       valueListenable: _audio.soundEnabled,
-      builder: (context, enabled, _) {
-        return _circleBtn(enabled ? '🔊' : '🔇', () {
+      builder: (context, enabled, _) => HalpIconCircleBtn(
+        icon: enabled ? Icons.volume_up_rounded : Icons.volume_off_rounded,
+        iconColor: enabled ? HalpTheme.mintGreen : Colors.redAccent,
+        size: 44,
+        onTap: () {
           final next = _audio.toggleEnabled();
           _storage.setSoundEnabled(next);
-        });
-      },
+        },
+      ),
     );
   }
 }
@@ -993,13 +966,11 @@ class _DinoDigPainter extends CustomPainter {
     canvas.save();
     canvas.scale(sx, sy);
 
-    // 1. Alt fosil yatağı
     canvas.drawRect(
       const Rect.fromLTWH(0, 0, 640, 400),
       Paint()..color = world.groundBg,
     );
 
-    // 2. Gömülü fosil kemikleri
     for (final bone in bones) {
       canvas.save();
       canvas.translate(bone.x, bone.y);
@@ -1007,7 +978,7 @@ class _DinoDigPainter extends CustomPainter {
       if (bone.found) {
         canvas.drawCircle(
           Offset.zero,
-          44,
+          46,
           Paint()..color = const Color(0x55FACC15),
         );
       }
@@ -1036,7 +1007,6 @@ class _DinoDigPainter extends CustomPainter {
       canvas.restore();
     }
 
-    // 3. Kazınabilir kum katmanı (saveLayer + BlendMode.clear)
     canvas.saveLayer(const Rect.fromLTWH(0, 0, 640, 400), Paint());
     final sandPaint = Paint()
       ..shader = LinearGradient(
@@ -1046,7 +1016,6 @@ class _DinoDigPainter extends CustomPainter {
       ).createShader(const Rect.fromLTWH(0, 0, 640, 400));
     canvas.drawRect(const Rect.fromLTWH(0, 0, 640, 400), sandPaint);
 
-    // Doğal kum/çakıl dokusu
     final lightDot = Paint()..color = const Color(0x22FFFFFF);
     final darkDot = Paint()..color = const Color(0x22000000);
     for (int i = 0; i < 140; i++) {
@@ -1057,21 +1026,18 @@ class _DinoDigPainter extends CustomPainter {
       );
     }
 
-    // Kazılmış delikler
     final clearPaint = Paint()..blendMode = BlendMode.clear;
     for (final h in holes) {
       canvas.drawCircle(h.center, h.radius, clearPaint);
     }
     canvas.restore();
 
-    // 4. Bulunan kemiklerde altın parıltı
     final starPaint = Paint()..color = const Color(0xFFF59E0B);
     for (final bone in bones) {
       if (!bone.found) continue;
-      _drawSparkle(canvas, Offset(bone.x, bone.y - 30), 10, starPaint);
+      _drawSparkle(canvas, Offset(bone.x, bone.y - 30), 11, starPaint);
     }
 
-    // 5. Toz parçacıkları
     for (final p in dust) {
       canvas.drawCircle(
         Offset(p.x, p.y),

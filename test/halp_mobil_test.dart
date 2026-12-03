@@ -68,18 +68,25 @@ void main() {
     expect(const UpgradeLevel(plus: 7, isilti: 5).brightnessPercent, 100);
   });
 
-  testWidgets('Ana Menü Faz 1 oyun kartlarını hatasız çizer', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: HalpTheme.buildTheme(),
-        home: const HomeScreen(),
-      ),
-    );
-    await tester.pump();
+  testWidgets('Ana Menü telefon ve masaüstü ekranlarda taşma olmadan çizilir',
+      (tester) async {
+    for (final size in const [Size(390, 844), Size(1024, 720)]) {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
 
-    expect(find.text('Halp ile Öğren!'), findsOneWidget);
-    expect(find.text('Dinozor Kazı'), findsOneWidget);
-    expect(find.text('Boyama ve Çizim Defteri'), findsOneWidget);
-    expect(find.text('Hafıza ve Bilgi'), findsOneWidget);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: HalpTheme.buildTheme(),
+          home: const HomeScreen(),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('Halp ile Öğren!'), findsOneWidget);
+      expect(find.text('Dinozor Kazı'), findsOneWidget);
+      expect(find.text('Boyama ve Çizim Defteri'), findsOneWidget);
+      expect(find.text('Hafıza ve Bilgi'), findsOneWidget);
+    }
   });
 }

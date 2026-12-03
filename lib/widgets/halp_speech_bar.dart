@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme/halp_theme.dart';
 import 'halp_mascot.dart';
 
-/// Oyun içi Halp konuşma balonu — Yüz avatarı, başlık/metin, tekrar dinle 🔊 ve ? rehber tuşu
+/// Oyun içi kompakt Halp konuşma çubuğu — oyun alanını daraltmadan net sesli/görsel rehberlik sunar
 class HalpSpeechBar extends StatelessWidget {
   final String message;
   final String? title;
@@ -24,14 +24,14 @@ class HalpSpeechBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: accentColor.withValues(alpha: 0.65), width: 2.5),
+        color: Colors.white.withValues(alpha: 0.96),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: accentColor.withValues(alpha: 0.7), width: 2.2),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x14000000),
+            color: Color(0x16000000),
             blurRadius: 8,
             offset: Offset(0, 3),
           ),
@@ -39,8 +39,8 @@ class HalpSpeechBar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          HalpMascotWidget(size: 46, mood: mood, faceOnly: true),
-          const SizedBox(width: 10),
+          HalpMascotWidget(size: 40, mood: mood, faceOnly: true),
+          const SizedBox(width: 8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -49,19 +49,23 @@ class HalpSpeechBar extends StatelessWidget {
                 if (title != null && title!.isNotEmpty)
                   Text(
                     title!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: 12.5,
                       fontWeight: FontWeight.w900,
                       color: accentColor,
                     ),
                   ),
                 Text(
                   message,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 13.5,
+                    fontSize: 13,
                     fontWeight: FontWeight.w800,
                     color: HalpTheme.textDark,
-                    height: 1.25,
+                    height: 1.2,
                   ),
                 ),
               ],
@@ -70,29 +74,27 @@ class HalpSpeechBar extends StatelessWidget {
           if (onReplayTap != null)
             IconButton(
               onPressed: onReplayTap,
+              visualDensity: VisualDensity.compact,
               tooltip: 'Tekrar Dinle',
-              icon: const Text('🔊', style: TextStyle(fontSize: 20)),
+              icon: Icon(Icons.volume_up_rounded, color: accentColor, size: 24),
             ),
           if (onGuideTap != null)
             InkWell(
               onTap: onGuideTap,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(12),
               child: Container(
-                width: 44,
-                height: 44,
+                width: 38,
+                height: 38,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: const Color(0xFFFFF1C2),
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: const Color(0xFFD98A00), width: 2),
                 ),
-                child: const Text(
-                  '?',
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w900,
-                    color: Color(0xFF9C5800),
-                  ),
+                child: const Icon(
+                  Icons.question_mark_rounded,
+                  size: 22,
+                  color: Color(0xFF9C5800),
                 ),
               ),
             ),

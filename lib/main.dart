@@ -10,12 +10,8 @@ import 'theme/halp_theme.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Tam ekran oyun deneyimi
+  // Tam ekran oyun deneyimi (hem dikey hem yatay / tablet uyumlu)
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-  await SystemChrome.setPreferredOrientations([
-    DeviceOrientation.portraitUp,
-    DeviceOrientation.portraitDown,
-  ]);
 
   await Future.wait([
     HalpStorageService.instance.init(),
